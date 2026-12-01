@@ -62,13 +62,6 @@
   button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
   .linklike { border: none; background: none; padding: 4px 0; text-decoration: underline; font-weight: 400; font-size: 16px; }
   .message { margin-top: 20px; font-size: 16px; }
-  .code-form input {
-    font-family: inherit; font-size: 20px; font-weight: 700; text-transform: uppercase;
-    width: 9em; padding: 10px 12px; margin: 14px 8px 0 0; text-align: center;
-    border: 1px solid var(--ink); background: #fff; border-radius: 0;
-  }
-  .code-form button { padding: 11px 24px; font-size: 18px; }
-  .code-form input:focus { outline: 2px solid var(--purple); outline-offset: 2px; }
 
   /* landing */
   .landing { text-align: center; padding-top: 36px; }
@@ -200,10 +193,10 @@
     <svg aria-hidden="true"><use href="#logo"/></svg>
     <h1>SoundSmarter</h1>
     <p class="tagline">A tool that listens to you speak and tracks your speech metrics.</p>
-    <!-- Owner, 2026-11-23: the big button leads to sign-in; the demo is a smaller button on that page -->
+    <!-- Owner, 2026-11-23: the big button leads to sign-in -->
     <button class="primary start" id="ok">Record New Response</button>
     <!-- Recording + analytics notice (owner-approved draft, 2026-11-16) -->
-    <p class="notice">This demo records your voice to measure your speech. It also uses PostHog to record how you use the page, including screen replays.</p>
+    <p class="notice">This app records your voice to measure your speech. It also uses PostHog to record how you use the page, including screen replays.</p>
   </section>
 
   <!-- SIGN UP (owner copy, 2026-11-21: consent + English only) -->
@@ -240,18 +233,10 @@
       </div>
       <p class="message error" id="si-error"></p>
     </form>
-    <!-- Below the sign-in form (owner, 2026-11-23): create an account, then the demo, smaller -->
+    <!-- Below the sign-in form (owner, 2026-11-23). The demo version was removed 2026-11-30. -->
     <div class="form other-ways">
       <button type="button" id="si-to-signup">Create Account</button>
-      <button class="small-btn" type="button" id="use-demo">Use the demo version</button>
-      <p class="message" id="access"></p>
     </div>
-    <!-- Shown when the link has no valid demo code (owner copy: "You need a demo code.") -->
-    <form class="code-form form hidden" id="code-form">
-      <p class="message">You need a demo code.</p>
-      <input id="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Demo code">
-      <button class="primary" type="submit">OK</button>
-    </form>
   </section>
 
   <!-- ACCOUNT -->
@@ -398,10 +383,6 @@ for (let i = PROMPTS.length - 1; i > 0; i--) {
 const MAX_SECONDS = 60;
 const MIN_SECONDS = 30;   // Stop is greyed out until then; Skip always works
 const COUNTDOWN = 10;     // analysis usually takes ~8-10 s
-
-// Invite code comes from the shared link: ...?code=ABC123
-let CODE = new URLSearchParams(location.search).get("code") || "";
-let takesLeft = null;  // null = no per-code limit
 
 let index = 0, stream = null, recorder = null;
 let recTimer = null, waitTimer = null, takeStartedAt = 0, audioUrl = null;
@@ -709,7 +690,8 @@ async function onStopped(r) {
     show("s-review");
     return;
   }
-  analyse(lastBlob, lastMime, lastSeconds, null);
+  // Signed out while recording (the demo version was removed 2026-11-30): nothing is sent
+  signOut("Signed out. Please sign in again.");
 }
 
 // Sound-level check in the browser, before anything is sent. Returns "silent",
@@ -757,9 +739,8 @@ async function analyse(blob, mimeType, seconds, prompt) {
   if (prompt) pending.push(prompt);
   try {
     const headers = { "Content-Type": mimeType.split(";")[0] };
-    let resp;
-    if (prompt) resp = await authFetch("/transcribe", { method: "POST", headers: { ...headers, "X-Prompt-Id": prompt.id }, body: blob });
-    else resp = await fetch("/transcribe", { method: "POST", headers: { ...headers, "X-Access-Code": CODE }, body: blob });
+    // Only signed-in users can record (the demo version was removed 2026-11-30)
+    const resp = await authFetch("/transcribe", { method: "POST", headers: { ...headers, "X-Prompt-Id": prompt.id }, body: blob });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || resp.status);
     if (data.rejected) {  // unusable after transcription: nothing stored, no numbers
@@ -768,7 +749,6 @@ async function analyse(blob, mimeType, seconds, prompt) {
       current = prompt;  // record the same prompt again
       return showUnusable(data.message);
     }
-    if (takesLeft !== null) takesLeft -= 1;
     if (prompt) baselineLeft = Math.max(0, data.baseline_size - data.recordings);
     track("analysis_done", { fillers: data.total, um: data.breakdown.um, uh: data.breakdown.uh, seconds,
       analysis_ms: Date.now() - analysisStartedAt, background: movedOn });
@@ -785,7 +765,7 @@ async function analyse(blob, mimeType, seconds, prompt) {
     $("results-btn").classList.add("primary");
     $("results-btn").textContent = "Record Next Response";
     $("results-btn").disabled = false;
-    $("results-btn").onclick = () => { if (signedIn()) startSignedIn(); else { nextPrompt(); startTake(); } };
+    $("results-btn").onclick = () => { if (signedIn()) startSignedIn(); else signOut("Signed out. Please sign in again."); };
     $("analyze-error").textContent = "Error: " + err.message;
   } finally {
     pending = pending.filter((p) => p !== prompt);
@@ -866,12 +846,6 @@ function fillResults(data, inBaseline) {
   $("audio").src = audioUrl;
   $("done").style.width = "0%";
   $("play").textContent = "Playback";
-
-  if (takesLeft !== null) {
-    $("next").textContent = `Record Next Response (${takesLeft} left)`;
-    $("next").disabled = takesLeft <= 0;
-    $("left").textContent = takesLeft > 0 ? "" : "That was your last response. Thanks for trying SoundSmarter!";
-  }
 }
 
 function showResults() {
@@ -893,36 +867,6 @@ $("audio").onended = () => { $("play").textContent = "Playback"; $("done").style
 $("track").onclick = (e) => {
   const a = $("audio");
   if (a.duration && isFinite(a.duration)) a.currentTime = (e.offsetX / e.currentTarget.offsetWidth) * a.duration;
-};
-
-// ---------- access ----------
-// Check the invite code when the demo is chosen, before anyone records (no speech-service call, no cost)
-async function useDemo() {
-  $("access").textContent = "";
-  let resp, data;
-  try {
-    resp = await fetch("/access", { headers: { "X-Access-Code": CODE } });
-    data = await resp.json();
-  } catch { $("access").textContent = "Couldn't reach the server. Try again."; return; }
-  if (resp.status === 403) {  // no code, or a wrong one: ask for it
-    if (CODE) $("access").textContent = "That demo code isn't valid.";
-    $("code-form").classList.remove("hidden");
-    $("code-input").value = "";
-    $("code-input").focus();
-    return;
-  }
-  $("code-form").classList.add("hidden");
-  if (!resp.ok) { $("access").textContent = data.detail; return; }
-  takesLeft = data.takes_left;
-  track("demo_chosen");
-  show("s-intro");  // valid code: on to Start
-}
-$("use-demo").onclick = useDemo;
-$("code-form").onsubmit = async (e) => {
-  e.preventDefault();
-  CODE = $("code-input").value.trim();
-  history.replaceState(null, "", "?code=" + encodeURIComponent(CODE));  // a reload keeps the code
-  await useDemo();
 };
 
 function nextPrompt() { index = (index + 1) % PROMPTS.length; }

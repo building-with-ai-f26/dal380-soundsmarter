@@ -4,7 +4,7 @@
 
 - **Builder:** Duncan Lindsay (`@duncanlindsay`), Pod 10, NYU Stern "Building with AI", Fall 2026
 - **Product Page (PRD and build log):** https://building-with-ai-f26.github.io/dal380-soundsmarter/
-- **Live app:** https://soundsmarter-demo.onrender.com/ (needs a demo code, or an account made with a personal sign-up code; the first load can take about 30 seconds)
+- **Live app:** https://soundsmarter-demo.onrender.com/ (needs an account made with a personal sign-up code; the first load can take about 30 seconds)
 - **Status:** Build 3, Nov. 23, 2026 (tag `build-3`)
 
 <img src="docs/images/readme-results.png" alt="A SoundSmarter results page: filler count, fillers per 100 words and prep time beside the baseline, then the transcription with silent pauses marked" width="480" align="right">
@@ -18,7 +18,7 @@
 5. **Baseline.** The first 10 recordings give playback and a transcription, no numbers.
 6. **Results.** After the 10th, the Account page shows a baseline table by prompt type. From the 11th, each recording's numbers appear beside the baseline.
 
-Demo-code visitors get a shorter version: 12 prompts, numbers straight away, nothing stored.
+Every recording needs an account. The code-only demo version was removed on 2026-11-30 (see SECURITY.md, section 5).
 
 <br clear="right">
 
@@ -34,7 +34,7 @@ Demo-code visitors get a shorter version: 12 prompts, numbers straight away, not
 
 Needs Python and [uv](https://docs.astral.sh/uv/).
 
-1. Copy `.env.example` to `.env` and fill in `NYRA_API_KEY`. Without anything else, the demo flow works. For accounts, also fill in the three `SUPABASE_` values from your own Supabase project, then in that project: run the files in `prototype/db/migrations/` in order, load `prototype/db/seed/prompts.sql`, add a row to `signup_codes`, and upload the prompt images to a public `stimuli` bucket (image prompts are skipped without them).
+1. Copy `.env.example` to `.env` and fill in `NYRA_API_KEY`. Also fill in the three `SUPABASE_` values from your own Supabase project, then in that project: run the files in `prototype/db/migrations/` in order, load `prototype/db/seed/prompts.sql`, add a row to `signup_codes`, and upload the prompt images to a public `stimuli` bucket (image prompts are skipped without them).
 2. `cd prototype && uv sync`
 3. `uv run uvicorn server:app --reload --port 8001`, then open http://localhost:8001
 4. Tests: `uv run pytest`

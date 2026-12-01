@@ -1,12 +1,12 @@
 # SECURITY.md — Build 3 security audit
 
-*Audited 2026-11-23. Lane: Beginner. Live app: https://soundsmarter-demo.onrender.com/*
+*Audited 2026-11-23. Updated 2026-11-30: the code-only demo version was removed (sections 5 and Remaining issues). Lane: Beginner. Live app: https://soundsmarter-demo.onrender.com/*
 
 ## What kind of app this is
 
 **An app with sign-in.** Signed-in users have accounts on Supabase (email and password, a personal sign-up code, a consent notice). For each recording they send, the app stores the transcript, word timings and metrics in Supabase Postgres. Audio is never stored. The app calls one paid service, Nyra Labs CrisperWhisper 2 (speech-to-text, $0.90 per audio hour).
 
-Demo-code visitors can also use the app without an account. Nothing is saved for them.
+Until 2026-11-30, demo-code visitors could also use the app without an account. That version was removed (section 5); every recording now needs an account.
 
 ## Summary
 
@@ -107,7 +107,8 @@ There is one storage bucket, `stimuli`, and it is **public on purpose**. It hold
 
 **Rate limits on the paid route (`/transcribe`)**
 - Signed-in: 20 recordings a day per account, counted in the database; the 21st gets a 429. One transcription at a time per account (new today, see section 7).
-- Demo: needs a valid code; a daily limit across all codes, then a 429. The limit is 30 unless Render's `DAILY_CAP` setting says otherwise (not checked today).
+- Signed out: refused with a 401 before the recording is read or sent to the paid service. There is no other way in.
+- **Demo version removed (2026-11-30).** It needed only a shared code, and all codes shared one daily limit of 30. That limit was counted in the server's memory, and the live server restarts often (it sleeps when idle on Render's free plan), so in practice the limit kept going back to zero. A per-code limit kept in memory would have had the same problem. Every visitor now has their own limit instead: each sign-up code makes one account, and each account gets 20 recordings a day, counted in the database, so a restart does not reset it. `access.py` was deleted, and its three settings (`ACCESS_CODES`, `TAKES_PER_CODE`, and the demo's `DAILY_CAP`; the per-account limit in `records.py` is separate) are no longer read; a test checks that a recording sent without signing in is refused and never reaches the paid service.
 - Every upload is capped at 2 MB.
 
 **Rate limits on routes that write to the database**
@@ -146,19 +147,18 @@ Earlier in Build 3, four other fresh-agent reviews had already led to security f
 
 1. **The new sign-in limit has not been proven on the live host.** It reads the visitor's address from headers the hosting service is expected to set. If the host does not set or overwrite them, a visitor can fake them and get round the limit; if it sends none, all visitors share one count. Tested in code only. Successful sign-ins are not limited by us, so the allowance all users share at Supabase can still be used up by one person with a working account. The one-at-a-time rule also assumes the app runs as a single server process, which is Render's default and has not been confirmed.
 2. **A recording's length is not checked before it is paid for.** The 2 MB limit caps file size, not minutes. Someone with a code or an account could send a long, low-quality file straight to the server, not through the page, and it would be billed by its length. The daily caps and the $10 wallet limit the damage. Fix: trim or refuse audio over 65 seconds on the server.
-3. **The demo's daily count is kept in the server's memory**, so it restarts at zero whenever the server restarts or wakes from sleep. The same is true of the new sign-in limit. Fix: keep the counts in the database, which needs a migration.
+3. **The sign-in limit is counted in the server's memory**, so it restarts at zero whenever the server restarts or wakes from sleep. Fix: keep the count in the database, which needs a migration. (The demo's daily count had the same problem; the demo was removed on 2026-11-30, section 5.)
 4. **The analytics relay's list of addresses is fixed.** If PostHog starts using a new address (surveys, for example), those calls are refused until the list is updated.
 5. **Smaller items** (the review's tenth finding, and what is left of two others):
    - sign-up reveals whether an email already has an account;
    - email addresses are not confirmed, so an account can be made with someone else's address;
    - the consent check accepts any consent version;
-   - the demo code sits in the page address, so it reaches browser history and PostHog;
    - the forwarded visitor address in the analytics relay can be faked by the visitor;
    - a request with no declared size can still be read whole on the routes that take a small form (sign-up, sign-in, refresh, prompt event);
    - sign-in tokens are kept in the browser's local storage and there is no Content Security Policy.
 6. **Known gaps carried from the Build 3 reviews** (HANDOFF.md, "Questions for design"): the server does not check that a prompt was served before accepting a recording for it; account deletion and password reset are not built.
 
-Of the review's ten findings, three are open: 2 above (its finding 2), 3 above (its finding 5) and the smaller items in 5 (its finding 10).
+Of the review's ten findings, three are open: 2 above (its finding 2), 3 above (its finding 5; its demo half closed on 2026-11-30 when the demo was removed) and the smaller items in 5 (its finding 10).
 
 ## Deployed
 
