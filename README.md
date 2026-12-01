@@ -16,7 +16,7 @@
 3. **Record.** 30 to 60 seconds in the browser, then Send or Discard.
 4. **Analyze.** Nyra Labs CrisperWhisper 2 keeps every filler and times every word. The app computes the numbers in code. For accounts, unusable recordings are rejected.
 5. **Baseline.** The first 10 recordings give playback and a transcription, no numbers.
-6. **Results.** After the 10th, the Account page shows a baseline table by prompt type. From the 11th, each recording's numbers appear beside the baseline.
+6. **Results.** After the 10th, the Speech Patterns page shows five averages (pace, delay time per minute, filled share, pause length, prep time), overall and by prompt type, with a trend chart against the baseline. From the 11th, each recording's numbers appear beside the baseline.
 
 Every recording needs an account. The code-only demo version was removed on 2026-11-30 (see SECURITY.md, section 5).
 

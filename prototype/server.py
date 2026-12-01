@@ -49,7 +49,9 @@ log = logging.getLogger("uvicorn.error")
 CONSENT_VERSION = "2026-11-21"  # bump when the consent wording on the sign-up page changes
 # Bump when a metric definition changes. 1 = fillers, rate and prep time only. 2 = the full set.
 # 3 = sentence ends read from the tidied text too; filled share counts every silent pause.
-METRICS_VERSION = 3
+# 4 = added: delay time (silence plus fillers), filled share by time within it, pause length and total time.
+#     Nothing already stored is defined differently.
+METRICS_VERSION = 4
 WORD_LIST_VERSION = wordlist.VERSION  # bump (in wordlist.py) when the counted word list changes
 
 # No auto-generated API pages (/docs, /redoc, /openapi.json): they list every route to anyone.
@@ -156,6 +158,35 @@ def results(data: dict) -> dict:
         **compute(data),  # word count, fillers per 100 words, prep time, pauses
         "transcript": (data.get("verbatim") or {}).get("text", ""),
     }
+
+
+def stored_metrics(data: dict) -> dict:
+    """The numbers kept with a recording: everything in results() except the transcript itself."""
+    return {k: v for k, v in results(data).items() if k not in ("tokens", "transcript")}
+
+
+async def current_recordings(token: str, columns: str) -> list[dict]:
+    """The user's recordings, oldest first, each with its metrics as they are defined today.
+
+    A recording stored under an older metrics version (before delay time and total time
+    were kept) has its numbers worked out again here from its stored transcription, so every recording on a page is
+    measured the same way. Nothing in the database is changed.
+    """
+    recs = await supa.select(token, "recordings", {
+        "select": f"id,metrics,metrics_version,{columns}", "order": "created_at.asc"})
+    if any(r.get("metrics_version") != METRICS_VERSION for r in recs):
+        old = await supa.select(token, "recordings", {
+            "select": "id,transcription", "metrics_version": f"neq.{METRICS_VERSION}"})
+        fresh = {}
+        for r in old:
+            # One old transcription today's code can't read must not break the page, or make a
+            # recording that was just saved come back as an error: that row keeps its stored numbers.
+            try:
+                fresh[r["id"]] = stored_metrics(r["transcription"])
+            except Exception:
+                log.warning("Could not recalculate recording %s; showing its stored numbers", r.get("id"))
+        recs = [{**r, "metrics": fresh.get(r.get("id"), r.get("metrics"))} for r in recs]
+    return recs
 
 
 @app.post("/transcribe")
@@ -330,32 +361,25 @@ async def prompt_event(request: Request, body: PromptEvent):
     return {"ok": True}
 
 
-@app.get("/api/recordings")
-async def my_recordings(request: Request):
-    """The account page's list. Metrics are left out until baseline is complete."""
+@app.get("/api/patterns")
+async def my_patterns(request: Request):
+    """Everything the Speech Patterns page shows: averages, trends and the list of responses.
+
+    No numbers at all until the baseline is complete (decision 19).
+    """
     token = bearer(request)
-    recs = await supa_call(supa.select(token, "recordings", {
-        "select": "id,created_at,prompt_id,family,mode,metrics", "order": "created_at.desc"}))
+    recs = await supa_call(current_recordings(token, "created_at,prompt_id,family,mode"))
     prompts = await supa_call(supa.select(token, "prompts", {"select": "id,text,stimulus_id"}))
     stimuli = await supa_call(supa.select(token, "stimuli", {"select": "id,title"}))
-    title = {s["id"]: s["title"] for s in stimuli}
-    # An image prompt has no text of its own: list it by its picture's title instead.
-    text = {p["id"]: p["text"] or f"Image: {title.get(p.get('stimulus_id')) or 'picture'}" for p in prompts}
-    show_numbers = len(recs) >= records.BASELINE_SIZE
-    return [{
-        "created_at": r["created_at"], "family": r["family"], "mode": r["mode"],
-        "prompt": text.get(r["prompt_id"], ""),
-        "metrics": r["metrics"] if show_numbers else None,
-    } for r in recs]
-
-
-@app.get("/api/baseline")
-async def my_baseline(request: Request):
-    """The Account page table: baseline and average since, by family. Empty until the 10th recording."""
-    token = bearer(request)
-    recs = await supa_call(supa.select(token, "recordings", {
-        "select": "family,mode,metrics", "order": "created_at.asc"}))
-    return {"rows": records.baseline_table(recs)}
+    # An image prompt has no text of its own: list it by its picture's name, a pair as "Book / Television".
+    title = {s["id"]: " / ".join(part.strip() for part in (s["title"] or "").split("|")) for s in stimuli}
+    text = {p["id"]: p["text"] or title.get(p.get("stimulus_id")) or "Picture" for p in prompts}
+    out = records.patterns(recs)
+    out["recordings"] = [{
+        "n": i + 1, "prompt": text.get(r["prompt_id"], ""),
+        "metrics": r["metrics"] if out["ready"] else None,
+    } for i, r in enumerate(recs)][::-1]  # newest first
+    return out
 
 
 async def transcribe_signed_in(request: Request):
@@ -407,7 +431,7 @@ async def transcribe_and_store(request: Request, token: str, user: dict):
         "session_no": session_no, "position_in_session": position,
         "skipped_before": records.skipped_before(events),
         "prep_from": "clip_end" if prompt["mode"] == "audio" else "reveal",
-        "metrics": {k: v for k, v in shown.items() if k not in ("tokens", "transcript")},
+        "metrics": stored_metrics(data),
         "metrics_version": METRICS_VERSION, "word_list_version": WORD_LIST_VERSION,
         "transcription": data, "stt_model": STT_MODEL, "language": data.get("language"),
     }))
@@ -420,8 +444,7 @@ async def transcribe_and_store(request: Request, token: str, user: dict):
             "user_id": user["id"], "prompt_id": prompt["id"], "event": "sent"}))
     except HTTPException:
         log.warning("Recording saved, but its 'sent' event was not (user %s, prompt %s)", user["id"], prompt["id"])
-    recs = await supa_call(supa.select(token, "recordings", {
-        "select": "family,mode,metrics", "order": "created_at.asc"}))
+    recs = await supa_call(current_recordings(token, "family,mode"))
     return {**shown, "saved": True, "recordings": len(recs), "baseline_size": records.BASELINE_SIZE,
             # from the 11th recording on: the user's own baseline for this family
             "baseline": records.baseline_for(recs, prompt["family"])}

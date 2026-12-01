@@ -89,6 +89,21 @@ def test_pauses_are_split_by_position():
     assert m["mid_pauses_per_100"] == 20.0  # 3 pauses / 15 non-filler words
 
 
+def test_all_pauses_delay_time_and_total_time():
+    m = compute(labelled(STORY))
+    assert (m["pauses"], m["pause_s"]) == (4, 3.1)   # mid-sentence and sentence-end together
+    assert m["pause_length_s"] in (0.77, 0.78)       # 3.1 s over 4 pauses
+    assert m["delay_s"] == 3.5                       # 3.1 s of silence and a 0.4 s "um"
+    assert m["delay_s_per_min"] == 30.0              # 3.5 s of delay in 7.0 s of speaking
+    assert m["filled_share_delay"] == 0.114          # 0.4 s of that 3.5 s was the "um"
+    assert m["duration_s"] == 7.0                    # prompt reveal to the end of the last word
+
+
+def test_a_pause_is_a_silence_of_450_ms_or_longer():
+    gap = lambda s: compute(labelled([("one", 1.0, 2.0, "match"), ("two", 2.0 + s, 4.0, "match")]))["pauses"]  # noqa: E731
+    assert (gap(0.25), gap(0.4), gap(0.45), gap(0.5), gap(1.0)) == (0, 0, 1, 1, 1)  # exactly 0.45 s counts
+
+
 def test_speaking_rate_and_articulation_rate():
     m = compute(labelled(STORY))
     assert m["speaking_rate_wpm"] == 128.6      # 15 non-filler words in 7.0 s

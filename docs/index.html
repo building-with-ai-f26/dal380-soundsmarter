@@ -191,7 +191,7 @@
         </ul>
       </div>
 
-      <div class="toggle tabs" role="tablist"><button type="button" role="tab" data-screen="landing" aria-pressed="true">Landing</button><button type="button" role="tab" data-screen="record" aria-pressed="false">Record</button><button type="button" role="tab" data-screen="unusable" aria-pressed="false">Too quiet</button><button type="button" role="tab" data-screen="send" aria-pressed="false">Send</button><button type="button" role="tab" data-screen="results" aria-pressed="false">Results</button><button type="button" role="tab" data-screen="account" aria-pressed="false">Account</button></div>
+      <div class="toggle tabs" role="tablist"><button type="button" role="tab" data-screen="landing" aria-pressed="true">Landing</button><button type="button" role="tab" data-screen="record" aria-pressed="false">Record</button><button type="button" role="tab" data-screen="unusable" aria-pressed="false">Too quiet</button><button type="button" role="tab" data-screen="send" aria-pressed="false">Send</button><button type="button" role="tab" data-screen="results" aria-pressed="false">Results</button><button type="button" role="tab" data-screen="account" aria-pressed="false">Speech Patterns</button></div>
       <div class="screens">
           <div class="screen" data-screen="landing">
             <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Landing Page states"><button type="button" data-src="images/build3-landing.png" aria-pressed="true">Code needed (removed)</button><button type="button" data-src="images/build3-landing-sign-in.png" aria-pressed="false">Sign in</button></div></div>
@@ -216,9 +216,9 @@
             <p class="caption">A recording that is too quiet is caught in the browser before anything is sent. User records the same prompt again.</p>
           </div>
           <div class="screen" data-screen="account" hidden>
-            <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Account Page states"><button type="button" data-src="images/build3-account-no-baseline.png" aria-pressed="true">During baseline</button><button type="button" data-src="images/build3-account-with-baseline.png" aria-pressed="false">Baseline complete</button></div></div>
-            <a class="frame" style="--h:750" href="images/build3-account-no-baseline.png" target="_blank" rel="noopener"><img src="images/build3-account-no-baseline.png" alt="Account Page" /></a>
-            <p class="caption">Shows baseline progress, recordings sent today against the daily limit of 20, and the list of recordings. After the 10th recording, shows the baseline table by prompt type.</p>
+            <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Speech Patterns Page states"><button type="button" data-src="images/build4-speech-patterns.png" aria-pressed="true">Overall</button><button type="button" data-src="images/build4-speech-patterns-by-type.png" aria-pressed="false">By prompt type</button></div></div>
+            <a class="frame" style="--h:760" href="images/build4-speech-patterns.png" target="_blank" rel="noopener"><img src="images/build4-speech-patterns.png" alt="Speech Patterns Page" /></a>
+            <p class="caption">Shown once the 10 baseline recordings are complete. Five averages across every recording: pace, delay time per minute, filled share, pause length and prep time, also split by prompt type. The chart shows each metric's trend against the baseline, shaded blue. Below it, the latest responses, each opening to its own numbers. Prompts are blurred here to keep them fresh for testers.</p>
           </div>
       </div>
 
@@ -259,7 +259,7 @@
           <li><strong>Record:</strong> 30 seconds minimum, 60 maximum. After stopping, the user chooses Send or Discard. Nothing is transcribed until Send.</li>
           <li><strong>Analyze:</strong> Nyra Labs CrisperWhisper 2 keeps every filler and times every word. A recording that is near-silent, clipped, under 15 words, implausibly fast or slow, or not in English is rejected: the recording is not stored and the user records the same prompt again.</li>
           <li><strong>Baseline:</strong> The first 10 recordings, two per prompt type. The user gets playback and the transcription. No numbers.</li>
-          <li><strong>Results:</strong> After the 10th recording the Account page shows a table by prompt type: fillers per 100 words, filled share (the share of delays filled with um or uh rather than left silent), mid-sentence pauses per 100 words, speaking rate and prep time, each as the baseline and the average since. From the 11th, the results page shows that recording's numbers with the baseline beside fillers per 100 words, prep time and filled share.</li>
+          <li><strong>Results:</strong> After the 10th recording the Speech Patterns page shows five averages, overall and by prompt type: pace, delay time per minute (silence and fillers), filled share (the share of delay time spent on um or uh rather than in silence), pause length and prep time. A chart shows each one's trend against the baseline, and a list holds the latest responses. From the 11th, the results page shows that recording's numbers with the baseline beside fillers per 100 words, prep time and filled share.</li>
         </ol>
         <p>Every recording needs an account. The code-only demo version was removed on 30 Nov: its shared daily limit reset whenever the server restarted (<a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>, section 5).</p>
         <p><strong>Success test:</strong> A signed-in user completes the 10 baseline recordings without help and sees the baseline table.</p>
@@ -296,7 +296,7 @@
           <div class="edge"></div>
           <div class="node"><strong>Supabase</strong><span>Sign-in, Postgres with row-level security, prompt images. Only the server writes recordings</span></div>
           <div class="edge"></div>
-          <div class="node"><strong>Browser</strong><span>Results and Account pages</span></div>
+          <div class="node"><strong>Browser</strong><span>Results and Speech Patterns pages</span></div>
         </div>
         <div class="flow-side">
           <span class="side-label">Analytics</span>

@@ -128,7 +128,7 @@ def choose_prompt(prompts: list[dict], events: list[dict], recordings: list[dict
 
 
 # The numbers compared against a user's own baseline (owner, 2026-11-22)
-COMPARED = ("fillers_per_100", "filled_share_count", "mid_pauses_per_100", "speaking_rate_wpm", "prep_s")
+COMPARED = ("fillers_per_100", "filled_share_delay", "mid_pauses_per_100", "speaking_rate_wpm", "prep_s")
 
 
 def _average(recordings: list[dict], metric: str) -> tuple[float | None, int]:
@@ -137,29 +137,56 @@ def _average(recordings: list[dict], metric: str) -> tuple[float | None, int]:
     return (round(sum(values) / len(values), 3) if values else None), len(values)
 
 
-def baseline_table(recordings: list[dict]) -> list[dict]:
-    """The Account page table: one row per family the user has recorded.
+# The five numbers on the Speech Patterns page, in the order shown (HANDOFF decision 30)
+PATTERN_METRICS = ("speaking_rate_wpm", "delay_s_per_min", "filled_share_delay", "pause_length_s", "prep_s")
+ROLLING = 5  # each trend line is the average of the last 5 recordings
 
-    Text and image recordings of a family are taken together (owner, 2026-11-23), so
-    each baseline number is an average of two recordings, not a single one.
+
+def trend(recordings: list[dict], metric: str) -> dict:
+    """One metric's trend line: every recording as change relative to the metric's baseline average.
+
+    recordings: oldest first, each with "n" (its number), "baseline" (True for a baseline
+    recording) and metrics. A change of 0.1 means 10% above the baseline average, which
+    is how metrics in different units share one chart.
+    Each point: the recording's own value, its change, and the rolling change (the average
+    of the last ROLLING recordings that have the number, fewer at the start).
+    No points when the baseline average is missing or zero: change can't be worked out.
+    """
+    base, _ = _average([r for r in recordings if r["baseline"]], metric)
+    if not base:
+        return {"baseline": base, "points": []}
+    points, window = [], []
+    for r in recordings:
+        value = (r.get("metrics") or {}).get(metric)
+        if value is None:
+            continue
+        window = (window + [value])[-ROLLING:]
+        points.append({"n": r["n"], "value": value, "change": round(value / base - 1, 3),
+                       "rolling": round(sum(window) / len(window) / base - 1, 3)})
+    return {"baseline": base, "points": points}
+
+
+def patterns(recordings: list[dict]) -> dict:
+    """The Speech Patterns page's averages and trends. Just {"ready": False} until the baseline is complete.
+
     recordings: the user's recordings, oldest first, each with family and metrics.
-    The first BASELINE_SIZE are the baseline; every later one is "since baseline".
-    Each cell: {"baseline": value or None, "since": average or None, "n": recordings in that average}.
-    Empty until the baseline is complete.
+    The first BASELINE_SIZE are the baseline. Worked out for all recordings together
+    ("all") and for each family, text and image together.
+      averages[scope][metric]: the all-time average of each recording's own number
+      trends[scope]: {"recordings": [{"n", "baseline"}, ...] in order (the chart's left-to-right positions),
+                      "metrics": {metric: trend(...)}}
     """
     if len(recordings) < BASELINE_SIZE:
-        return []
-    base, later = recordings[:BASELINE_SIZE], recordings[BASELINE_SIZE:]
-    rows = []
-    for family in sorted({r["family"] for r in recordings},
-                         key=lambda f: FAMILIES.index(f) if f in FAMILIES else 99):
-        mine = lambda rs: [r for r in rs if r["family"] == family]  # noqa: E731
-        cells = {}
-        for metric in COMPARED:
-            since, n = _average(mine(later), metric)
-            cells[metric] = {"baseline": _average(mine(base), metric)[0], "since": since, "n": n}
-        rows.append({"family": family, "cells": cells})
-    return rows
+        return {"ready": False}
+    numbered = [{**r, "n": i + 1, "baseline": i < BASELINE_SIZE} for i, r in enumerate(recordings)]
+    scopes = {"all": numbered, **{f: [r for r in numbered if r["family"] == f] for f in FAMILIES}}
+    return {
+        "ready": True,
+        "averages": {scope: {m: _average(rs, m)[0] for m in PATTERN_METRICS} for scope, rs in scopes.items()},
+        "trends": {scope: {"recordings": [{"n": r["n"], "baseline": r["baseline"]} for r in rs],
+                           "metrics": {m: trend(rs, m) for m in PATTERN_METRICS}}
+                   for scope, rs in scopes.items()},
+    }
 
 
 def baseline_for(recordings: list[dict], family: str) -> dict | None:
