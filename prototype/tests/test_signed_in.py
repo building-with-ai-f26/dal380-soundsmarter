@@ -88,7 +88,10 @@ class FakeSupabase:
         if table == "prompts":
             return httpx.Response(200, json=self.prompts)
         if table == "recordings" and "transcription" in q.get("select", ""):  # rows stored under an older metrics version
-            return httpx.Response(200, json=[r for r in self.recordings if "transcription" in r])
+            other_than = q.get("metrics_version", "")  # "neq.4": only rows stored under another version
+            assert other_than.startswith("neq."), "older rows must be asked for by metrics version"
+            return httpx.Response(200, json=[r for r in self.recordings
+                                             if "transcription" in r and str(r.get("metrics_version")) != other_than[4:]])
         if table == "recordings" and "metrics" in q.get("select", ""):
             return httpx.Response(200, json=self.recordings)
         if table == "stimuli":
@@ -350,7 +353,6 @@ def test_patterns_endpoint_after_baseline(fake):
     fake.recordings = [stored(n) for n in range(10)] + [stored(10, prompt_id="arg-i-01", family="argue")]
     body = TestClient(server.app).get("/api/patterns", headers={"Authorization": "Bearer user-token"}).json()
     assert body["ready"] and body["averages"]["all"]["prep_s"] == 2.0
-    assert body["today"] == 0  # all of them were saved on earlier days
     newest = body["recordings"][0]
     assert (newest["n"], newest["prompt"]) == (11, "Cat / Dog")  # an image pair is listed by its two names
     assert newest["metrics"]["duration_s"] == 40.0
@@ -365,3 +367,30 @@ def test_older_metrics_versions_are_worked_out_again_from_the_transcription(fake
     assert first["n"] == 1 and first["metrics"]["prep_s"] == 1.0  # NYRA's first word starts at 1 s
     assert "pause_length_s" in first["metrics"]
     assert not fake.inserted
+
+
+def test_only_older_rows_are_recalculated(fake):
+    """A current row keeps its stored numbers even if its transcription would give others."""
+    current = stored(0, metrics={"prep_s": 99.0}, transcription=NYRA)
+    fake.recordings = [current, stored(1, metrics_version=3, transcription=NYRA)] + [stored(n) for n in range(2, 10)]
+    body = TestClient(server.app).get("/api/patterns", headers={"Authorization": "Bearer user-token"}).json()
+    assert [r["metrics"]["prep_s"] for r in body["recordings"][-2:]] == [1.0, 99.0]  # newest first: #2 recalculated, #1 as stored
+
+
+def test_an_old_recording_that_cannot_be_recalculated_keeps_its_stored_numbers(fake):
+    """One unreadable old transcription doesn't break the page, or fail a recording that was just saved."""
+    broken = stored(0, metrics_version=1, metrics={"prep_s": 7.0}, transcription={"verbatim": {"words": "not a list"}})
+    fake.recordings = [broken] + [stored(n) for n in range(1, 10)]
+    c = TestClient(server.app)
+    r = c.get("/api/patterns", headers={"Authorization": "Bearer user-token"})
+    assert r.status_code == 200 and r.json()["recordings"][-1]["metrics"]["prep_s"] == 7.0
+    sent = post_recording(c)
+    assert sent.status_code == 200 and sent.json()["saved"]
+
+
+def test_results_baseline_carries_filled_share_by_time(fake):
+    """The results page's filled share box is compared with the by-time number (decision 30)."""
+    fake.recordings = [stored(n, metrics={"filled_share_delay": 0.2, "filled_share_count": 0.9}) for n in range(11)]
+    body = post_recording(TestClient(server.app)).json()
+    assert body["baseline"]["filled_share_delay"] == 0.2 and "filled_share_count" not in body["baseline"]
+    assert 0 <= body["filled_share_delay"] <= 1  # this recording's own number, the one the box shows

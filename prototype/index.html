@@ -213,8 +213,9 @@
     .cards { flex-direction: column; align-items: flex-start; }
     .cf-num { font-size: 52px; }
     .cf-label { font-size: 28px; }
-    .wordmark { grid-template-columns: auto 1fr; }
-    .wm-logo span { display: none; }
+    /* Speech Patterns only: the badge takes the name's place beside the logo */
+    main.wide .wordmark { grid-template-columns: auto 1fr; }
+    main.wide .wm-logo span { display: none; }
     .hdr-badge { grid-column: 2; justify-self: end; }
     .hdr-email { grid-column: 1 / -1; justify-self: start; }
     .stats { flex-wrap: wrap; row-gap: 18px; }
@@ -680,6 +681,8 @@ function drawChart() {
   }
   for (const m of drawn) {
     const pts = data.metrics[m.key].points;
+    // a single recording has no line to draw: mark it with a square in the metric's colour
+    if (pts.length === 1) svg.append(node("rect", { x: place.get(pts[0].n) - 5, y: y(pts[0].rolling) - 5, width: 10, height: 10, fill: m.color }));
     svg.append(node("polyline", { points: pts.map((p) => `${place.get(p.n)},${y(p.rolling)}`).join(" "),
       fill: "none", stroke: m.color, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   }
@@ -704,8 +707,9 @@ function drawChart() {
 // Latest Responses: newest first, the latest 5 until "Show all"; a row with numbers opens to show them
 const LATEST = 5;
 let showAll = false;
-function fillResponses() {
-  $("sp-counts").textContent = `${patterns.recordings.length} total \u00b7 ${patterns.today} today`;
+function fillResponses(today) {
+  // "today" is the same count the daily limit uses: recordings sent today, rejected ones included
+  if (today !== undefined) $("sp-counts").textContent = `${patterns.recordings.length} total \u00b7 ${today} today`;
   const list = $("acct-list");
   list.replaceChildren(...patterns.recordings.slice(0, showAll ? undefined : LATEST).map((r) => {
     const li = el("li"), row = el("button", "rec-row"), k = r.metrics;
@@ -753,7 +757,7 @@ async function showAccount() {
     $("sp-wait").classList.toggle("hidden", patterns.ready);
     $("sp-wait").textContent = `Averages and trends appear after ${me.baseline_size} baseline recordings.`;
     if (patterns.ready) { fillAverages(); fillChartControls(); drawChart(); }
-    fillResponses();
+    fillResponses(me.today);
   } catch (err) {
     if (signedIn()) $("acct-msg").textContent = "Error: " + err.message;
   }

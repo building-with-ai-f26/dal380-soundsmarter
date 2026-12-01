@@ -101,7 +101,7 @@ def test_all_pauses_delay_time_and_total_time():
 
 def test_a_pause_is_a_silence_of_450_ms_or_longer():
     gap = lambda s: compute(labelled([("one", 1.0, 2.0, "match"), ("two", 2.0 + s, 4.0, "match")]))["pauses"]  # noqa: E731
-    assert (gap(0.25), gap(0.4), gap(0.5), gap(1.0)) == (0, 0, 1, 1)
+    assert (gap(0.25), gap(0.4), gap(0.45), gap(0.5), gap(1.0)) == (0, 0, 1, 1, 1)  # exactly 0.45 s counts
 
 
 def test_speaking_rate_and_articulation_rate():

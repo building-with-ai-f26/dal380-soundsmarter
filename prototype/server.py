@@ -177,7 +177,14 @@ async def current_recordings(token: str, columns: str) -> list[dict]:
     if any(r.get("metrics_version") != METRICS_VERSION for r in recs):
         old = await supa.select(token, "recordings", {
             "select": "id,transcription", "metrics_version": f"neq.{METRICS_VERSION}"})
-        fresh = {r["id"]: stored_metrics(r["transcription"]) for r in old if r.get("transcription")}
+        fresh = {}
+        for r in old:
+            # One old transcription today's code can't read must not break the page, or make a
+            # recording that was just saved come back as an error: that row keeps its stored numbers.
+            try:
+                fresh[r["id"]] = stored_metrics(r["transcription"])
+            except Exception:
+                log.warning("Could not recalculate recording %s; showing its stored numbers", r.get("id"))
         recs = [{**r, "metrics": fresh.get(r.get("id"), r.get("metrics"))} for r in recs]
     return recs
 
@@ -368,8 +375,6 @@ async def my_patterns(request: Request):
     title = {s["id"]: " / ".join(part.strip() for part in (s["title"] or "").split("|")) for s in stimuli}
     text = {p["id"]: p["text"] or title.get(p.get("stimulus_id")) or "Picture" for p in prompts}
     out = records.patterns(recs)
-    day_start = records.parse_time(records.day_start_utc())
-    out["today"] = sum(records.parse_time(r["created_at"]) >= day_start for r in recs)
     out["recordings"] = [{
         "n": i + 1, "prompt": text.get(r["prompt_id"], ""),
         "metrics": r["metrics"] if out["ready"] else None,
