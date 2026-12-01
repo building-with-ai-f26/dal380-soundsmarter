@@ -4,10 +4,10 @@ Serves the page, receives a recording from the browser, sends it to
 CrisperWhisper (Nyra's hosted API), and returns the metrics. The API key
 stays here, never in the browser.
 
-Two kinds of visitor:
-  - demo-code visitors: instant results, nothing saved; access.py limits them
-  - signed-in users (Build 3): accounts and stored records on Supabase
-    (supa.py); prompt and session rules in records.py
+Only signed-in users can record (the code-only demo was removed on
+2026-11-30: its shared cap lived in memory and reset on every restart).
+Accounts and stored records are on Supabase (supa.py); prompt, session and
+daily-cap rules are in records.py.
 
 Run from prototype/:  uv run uvicorn server:app --reload
 """
@@ -27,7 +27,6 @@ from pydantic import BaseModel
 
 import records
 import wordlist
-from access import AccessDenied, Gate
 from analytics_proxy import router as analytics_router
 from fillers import count_fillers
 from metrics import compute
@@ -56,7 +55,6 @@ WORD_LIST_VERSION = wordlist.VERSION  # bump (in wordlist.py) when the counted w
 # No auto-generated API pages (/docs, /redoc, /openapi.json): they list every route to anyone.
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(analytics_router)  # /ingest/... -> PostHog (gets past ad blockers)
-gate = Gate.from_env()
 supa = Supa.from_env()
 # One transcription at a time per account: a second recording sent meanwhile waits its
 # turn, so a burst of simultaneous sends can't all pass the daily-cap check before any
@@ -116,15 +114,6 @@ def index():
     return FileResponse(HERE / "index.html", headers={"Cache-Control": "no-cache"})
 
 
-@app.get("/access")
-def access(request: Request):
-    """Lets the page check the invite code before the user records anything."""
-    try:
-        return {"takes_left": gate.takes_left(request.headers.get("x-access-code"))}
-    except AccessDenied as e:
-        raise HTTPException(e.status, e.message)
-
-
 async def read_capped(request: Request) -> bytes:
     if int(request.headers.get("content-length") or 0) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "Recording too large")
@@ -171,27 +160,8 @@ def results(data: dict) -> dict:
 
 @app.post("/transcribe")
 async def transcribe(request: Request):
-    if request.headers.get("authorization"):
-        return await transcribe_signed_in(request)
-
-    # Demo-code visitors: instant results, nothing saved.
-    try:
-        gate.takes_left(request.headers.get("x-access-code"))  # no valid code, no upload
-    except AccessDenied as e:
-        raise HTTPException(e.status, e.message)
-    audio = await read_capped(request)
-    if not audio:
-        raise HTTPException(400, "No audio received")
-    try:
-        token = gate.reserve(request.headers.get("x-access-code"))
-    except AccessDenied as e:
-        raise HTTPException(e.status, e.message)
-    try:
-        data = await send_to_nyra(audio, request.headers.get("content-type", "audio/webm"))
-    except HTTPException:
-        gate.refund(token)
-        raise
-    return results(data)
+    # Every recording needs an account: no token, no upload, no cost.
+    return await transcribe_signed_in(request)
 
 
 # ======================= signed-in users (Build 3) =======================

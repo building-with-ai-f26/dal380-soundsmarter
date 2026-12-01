@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import server  # noqa: E402
-from access import Gate  # noqa: E402
 from analytics_proxy import allowed  # noqa: E402
 from test_signed_in import PROMPT, fake, post_recording, transcription  # noqa: E402,F401  (fake is a pytest fixture)
 
@@ -89,14 +88,15 @@ def test_prompt_events_need_a_real_prompt_and_have_a_daily_limit(fake, monkeypat
     assert len(fake.inserted) == 1
 
 
-def test_demo_upload_without_a_valid_code_is_refused(monkeypatch):
-    monkeypatch.setattr(server, "gate", Gate(codes={"DEMO"}, on_server=True))
-
+def test_an_upload_without_signing_in_is_refused_before_any_cost(monkeypatch):
+    """The code-only demo was removed (2026-11-30): every recording needs an account."""
     async def must_not_run(audio, content_type):
         raise AssertionError("the speech service was called")
     monkeypatch.setattr(server, "send_to_nyra", must_not_run)
-    r = TestClient(server.app).post("/transcribe", content=b"audio", headers={"X-Access-Code": "WRONG"})
-    assert r.status_code == 403
+    c = TestClient(server.app)
+    for headers in ({}, {"X-Access-Code": "ANY"}):  # an old demo link's code no longer opens anything
+        assert c.post("/transcribe", content=b"audio", headers=headers).status_code == 401
+    assert c.get("/access").status_code in (404, 405)
 
 
 def test_the_speech_services_own_error_text_is_not_shown_to_the_user(monkeypatch):

@@ -7,7 +7,7 @@
 - **Who it's for:** Speakers who want to develop awareness of their spontaneous speech patterns through metric analysis (PRD, 2026-11-16). Improvement-seeking users come later, once recommendations or tracking across recordings exist. Not for language learners.
 - **The one job:** give a speaker measured feedback on *how* they speak, response after response.
 - **Primary user & core workflow:** prompt → record → transcribe → metrics. Full PRD in `docs/index.html`.
-- **Copy rule:** never call a recording a "take" (owner, 2026-11-16). Say recording, response, or attempt. Applies to the app, the Product Page and docs. Code identifiers (`takes_left`, `TAKES_PER_CODE`) can stay.
+- **Copy rule:** never call a recording a "take" (owner, 2026-11-16). Say recording, response, or attempt. Applies to the app, the Product Page and docs. Code identifiers can stay.
 - **Tech stack:** Build 1: throwaway local prototype using Deepgram speech-to-text (filler words on, word timestamps). From Build 2: speech-to-text is CrisperWhisper 2 via Nyra's hosted API (decided 2026-11-15 after test C). From Build 3: web client (browser MediaRecorder), Python backend (FastAPI) on Render, Supabase for sign-in and Postgres (it replaced the planned SQLite, HANDOFF decision 12). Details in HANDOFF.md → Technical choices.
 
 - **Product source of truth:** [`HANDOFF.md`](./HANDOFF.md). Read it before building. Product decisions are made in design review and by the owner; the agent merges approved changes, builds, and never changes a product decision on its own. Put anything that needs deciding under "Questions for design" at the end of HANDOFF.md.
@@ -26,12 +26,11 @@ All commands run from the `prototype/` folder (`cd prototype`). Needs `NYRA_API_
   - `fillers.py`: counts "um"/"uh" in the transcript
   - `metrics.py`: every number computed from a transcription (shown: word count, fillers per 100 words, prep time, pauses; stored: rates, repairs, filled share and more)
   - `wordlist.py`: the words and phrases counted by form in every recording
-  - `access.py`: invite codes and daily cap for the shared demo
   - `supa.py`: talks to Supabase (sign-in, reading and saving records, stimulus files)
   - `records.py`: rules for signed-in users (which prompt next, sessions, daily cap)
   - `db/`: database migrations, the seed built from the prompt CSVs (`make_seed.py`), and the two access checks (`check_direct_write.py`, `check_cross_account.py`)
   - `analytics_proxy.py`: relays PostHog events so ad blockers don't drop them
-  - `tests/`: unit tests for `access`, `analytics_proxy`, `fillers`, `metrics`, `records`, the signed-in flow and the security fixes (`uv run pytest`)
+  - `tests/`: unit tests for `analytics_proxy`, `fillers`, `metrics`, `records`, the signed-in flow and the security fixes (`uv run pytest`)
 - `docs/index.html`: Product Page (PRD + build log), served by GitHub Pages
 - `HANDOFF.md`: product source of truth. Read before building
 - `README.md`: front page of the GitHub repo, for human visitors
