@@ -40,11 +40,16 @@
     line-height: 1.45;
   }
   main { max-width: 640px; margin: 0 auto; padding: 40px 24px 56px; }
+  main.wide { max-width: 980px; }  /* Speech Patterns page: room for five stats in a row */
   h1, h2, h3, button { font-weight: 700; }
   .hidden { display: none !important; }
 
-  .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; letter-spacing: 0.01em; padding-bottom: 12px; }
+  /* header row: logo left, baseline badge centre, account email right (the last two on Speech Patterns only) */
+  .wordmark { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding-bottom: 12px; }
+  .wm-logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; letter-spacing: 0.01em; }
   .wordmark svg { width: 34px; height: 34px; display: block; }
+  .hdr-badge { grid-column: 2; background: var(--blue); padding: 4px 12px; font-size: 14px; font-weight: 700; text-shadow: none; }
+  .hdr-email { grid-column: 3; justify-self: end; font-size: 15px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rule2 { display: flex; height: 6px; margin-bottom: 26px; }
   .rule2 .y { flex: 1; background: var(--yellow); }
   .rule2 .b { flex: 1; background: var(--blue); }
@@ -136,19 +141,65 @@
   .small-btn { font-size: 15px; padding: 7px 16px; }
   .english { font-size: 16px; font-weight: 700; margin-bottom: 18px; }
   .error { color: #b00020; }
-  .acct-facts { display: flex; gap: 16px; flex-wrap: wrap; margin: 6px 0 30px; }
-  /* baseline and trends: one table, family down the side (scrolls sideways on a phone) */
-  .base-wrap { overflow-x: auto; margin-top: 30px; }
-  .base-table { border-collapse: collapse; width: 100%; font-size: 15px; white-space: nowrap; }
-  .base-table th, .base-table td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule); }
-  .base-table thead th { border-bottom: 1px solid var(--ink); font-weight: 700; }
-  .base-table .since { color: var(--purple); }
-  .base-note { font-size: 13px; color: var(--grey); margin-top: 8px; }
   .vs-base { color: var(--grey); font-weight: 400; }
-  .rec-list { list-style: none; margin-top: 30px; border-top: 1px solid var(--ink); }
-  .rec-list li { padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
-  .rec-list .when { font-weight: 700; margin-right: 8px; }
-  .rec-list .nums { margin-top: 4px; }
+
+  /* Speech Patterns page (HANDOFF decision 30) */
+  .sp-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .sp-head h1 { font-size: 32px; line-height: 1.1; }
+  .sp-wait { font-size: 17px; margin: 8px 0 34px; }
+  .box { border: 1px solid var(--ink); padding: 22px 18px; }
+  /* averages: five stats in one row, thin rules between, no cards */
+  .stats { display: flex; justify-content: center; }
+  .stat { flex: 1; text-align: center; padding: 4px 12px; border-left: 1px solid var(--ink); }
+  .stat:first-child { border-left: none; }
+  .stat-value { display: inline-block; font-size: 30px; font-weight: 500; line-height: 1.2; }
+  .stat-label { display: block; width: 100%; border: none; background: none; padding: 6px 0 0; font-size: 15px; font-weight: 400; line-height: 1.25; }
+  .stat-label[aria-expanded=true] { text-decoration: underline; }
+  .stat.flagship .stat-value { color: var(--purple); font-weight: 700; font-size: 36px; border-bottom: 4px solid var(--yellow); }
+  .stat.flagship .stat-label { font-weight: 700; }
+  .stat-def { text-align: center; font-size: 15px; margin-top: 16px; }
+  .type-wrap { overflow-x: auto; margin-top: 22px; }
+  .type-table { border-collapse: collapse; width: 100%; font-size: 16px; color: var(--ink); white-space: nowrap; }
+  .type-table th, .type-table td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule); }
+  .type-table thead th { border-bottom: 1px solid var(--ink); }
+  /* yellow tabs hanging under a box; the open or selected one is purple */
+  .tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 30px; }
+  .tab { background: var(--yellow); border: 1px solid var(--ink); border-top: none; font-size: 15px; padding: 7px 16px; text-shadow: none; }
+  .tab[aria-expanded=true], .tab[aria-pressed=true] { background: var(--purple); color: #fff; }
+  /* trends: one chart, a coloured square per metric as both checkbox and legend */
+  .chart-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 15px; }
+  .checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .checks input { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 2px solid var(--c); background: var(--paper); cursor: pointer; }
+  .checks input:checked { background: var(--c); }
+  .checks input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+  .base-key { background: var(--blue); padding: 3px 10px; font-size: 14px; font-weight: 700; text-shadow: none; white-space: nowrap; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .dot { fill: var(--grey); cursor: pointer; }
+  .chart .dot:hover { fill: var(--ink); }
+  .tip { position: absolute; transform: translate(10px, -130%); background: var(--ink); color: #fff; font-size: 14px; padding: 3px 9px; white-space: nowrap; pointer-events: none; text-shadow: none; }
+  .tip.left { transform: translate(calc(-100% - 10px), -130%); }
+  .chart-note { font-size: 14px; margin-top: 8px; }
+  .list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 14px; }
+  .list-head h2 { font-size: 22px; }
+  .rec-list { list-style: none; margin-top: 10px; border-top: 1px solid var(--ink); }
+  .rec-list li { border-bottom: 1px solid var(--rule); font-size: 16px; }
+  .rec-list li:last-child { border-bottom: 1px solid var(--ink); }  /* the Show all tab hangs from this line */
+  .rec-row { display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 12px 0; border: none; background: none; text-align: left; font-size: 16px; font-weight: 400; }
+  .rec-row:disabled { color: var(--ink); cursor: default; }
+  .rec-row .num { font-weight: 700; flex: none; min-width: 2.6em; }
+  .rec-row .what { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rec-row[aria-expanded=true] .what { white-space: normal; }
+  .rec-row .meta { flex: none; white-space: nowrap; }
+  .rec-detail { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 12px 18px; padding: 4px 0 18px 2.6em; margin-left: 10px; }
+  .rec-detail dt { font-size: 13px; }
+  .rec-detail dd { font-size: 19px; font-weight: 700; }
+  /* footer: Sign out bottom right, the English-only line centred */
+  .sp-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 8px 22px; margin-top: 44px; font-size: 15px; }
+  .sp-foot span { grid-column: 2; text-align: center; }
+  .sp-foot .linklike { grid-column: 3; justify-self: end; }
+  .sp-foot .linklike { font-size: 15px; }
   .topnav { display: flex; justify-content: flex-end; gap: 16px; margin: -18px 0 18px; }
   .bg-note { font-size: 15px; margin-bottom: 18px; }
   .review-actions { display: flex; gap: 22px; align-items: center; margin-top: 30px; }
@@ -162,6 +213,17 @@
     .cards { flex-direction: column; align-items: flex-start; }
     .cf-num { font-size: 52px; }
     .cf-label { font-size: 28px; }
+    .wordmark { grid-template-columns: auto 1fr; }
+    .wm-logo span { display: none; }
+    .hdr-badge { grid-column: 2; justify-self: end; }
+    .hdr-email { grid-column: 1 / -1; justify-self: start; }
+    .stats { flex-wrap: wrap; row-gap: 18px; }
+    .stat { flex: 1 1 40%; border-left: none; }
+    .rec-row { flex-wrap: wrap; }
+    .rec-row .what { flex-basis: 70%; white-space: normal; }
+    .rec-detail { padding-left: 0; margin-left: 0; }
+    .sp-foot { grid-template-columns: 1fr; }
+    .sp-foot span, .sp-foot .linklike { grid-column: 1; }
   }
   @media (prefers-reduced-motion: reduce) { .fillbar .fill { transition: none !important; } }
 </style>
@@ -179,12 +241,14 @@
 
 <main>
   <div class="wordmark hidden" id="wordmark">
-    <svg aria-hidden="true"><use href="#logo"/></svg>
-    <span>SoundSmarter</span>
+    <div class="wm-logo"><svg aria-hidden="true"><use href="#logo"/></svg><span>SoundSmarter</span></div>
+    <!-- Speech Patterns page only: baseline badge and the account's email -->
+    <span class="hdr-badge hidden" id="hdr-badge"></span>
+    <span class="hdr-email ph-no-capture hidden" id="hdr-email"></span>
   </div>
   <div class="rule2 hidden" id="rule2"><span class="y"></span><span class="b"></span></div>
-  <!-- Signed-in only: link back to the account page -->
-  <div class="topnav hidden" id="topnav"><button class="linklike" id="to-account">Account</button></div>
+  <!-- Signed-in only: link back to the Speech Patterns page -->
+  <div class="topnav hidden" id="topnav"><button class="linklike" id="to-account">Speech Patterns</button></div>
   <!-- Signed-in only: outcome of a response analysed in the background -->
   <p class="bg-note hidden" id="bg-note"></p>
 
@@ -239,23 +303,50 @@
     </div>
   </section>
 
-  <!-- ACCOUNT -->
+  <!-- SPEECH PATTERNS (was the Account page; HANDOFF decision 30, owner 2026-12-01) -->
   <section class="screen hidden" id="s-account">
-    <h1 class="ph-no-capture" id="acct-email" style="font-size:28px;margin-bottom:10px"></h1>
-    <div class="acct-facts"><span class="bbox" id="acct-baseline"></span><span class="bbox" id="acct-today"></span></div>
-    <p class="english">SoundSmarter works in English only. Recordings in other languages are not analysed.</p>
-    <button class="primary start" id="acct-record">Record A Response</button>
-    <p class="message" id="acct-msg"></p>
-    <div class="base-wrap hidden" id="base-wrap">
-      <table class="base-table">
-        <thead><tr><th></th><th>Fillers per 100 words</th><th>Filled share</th><th>Mid-sentence pauses per 100 words</th>
-          <th>Speaking rate</th><th>Prep time</th></tr></thead>
-        <tbody id="base-rows"></tbody>
-      </table>
-      <p class="base-note">Each cell: baseline, then <span class="since">the average since</span> and how many recordings are in it. A dash means no number yet.</p>
+    <div class="sp-head">
+      <h1>Speech Patterns</h1>
+      <button class="primary" id="acct-record">Record another response</button>
     </div>
+    <p class="message" id="acct-msg" style="margin:0 0 18px"></p>
+    <!-- During baseline: no numbers (decision 19) -->
+    <p class="sp-wait hidden" id="sp-wait"></p>
+    <div class="hidden" id="sp-numbers">
+      <!-- Averages, all-time -->
+      <div class="box">
+        <div class="stats" id="sp-stats"></div>
+        <p class="stat-def hidden" id="sp-def"></p>
+        <div class="type-wrap hidden" id="sp-types">
+          <table class="type-table">
+            <thead><tr><th>Prompt type</th><th>Pace</th><th>Delay time per minute</th><th>Filled share</th>
+              <th>Pause length</th><th>Prep time</th></tr></thead>
+            <tbody id="sp-type-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tabs"><button class="tab" id="sp-types-tab" aria-expanded="false" aria-controls="sp-types">Separate by Prompt Type</button></div>
+      <!-- Trends -->
+      <div class="box">
+        <div class="chart-top">
+          <div class="checks" id="sp-checks"></div>
+          <span class="base-key">Baseline</span>
+        </div>
+        <div class="chart" id="sp-chart">
+          <svg id="sp-svg" viewBox="0 0 900 220" role="img" aria-label="Trend chart: change in each ticked metric relative to its baseline average"></svg>
+          <span class="tip hidden" id="sp-tip"></span>
+        </div>
+        <p class="chart-note hidden" id="sp-chart-note"></p>
+      </div>
+      <div class="tabs" id="sp-scopes"></div>
+    </div>
+    <div class="list-head"><h2>Latest Responses</h2><span id="sp-counts"></span></div>
     <ul class="rec-list ph-no-capture" id="acct-list"></ul>
-    <p class="results-actions"><button class="linklike" id="signout">Sign out</button></p>
+    <div class="tabs"><button class="tab hidden" id="sp-all" aria-expanded="false" aria-controls="acct-list">Show all</button></div>
+    <p class="sp-foot">
+      <span>SoundSmarter works in English only. Recordings in other languages are not analysed.</span>
+      <button class="linklike" id="signout">Sign out</button>
+    </p>
   </section>
 
   <!-- 2 · START (owner copy, verbatim; English-only line added 2026-11-21) -->
@@ -269,6 +360,8 @@
 
   <!-- 3 · RECORD: soft fill bar 0-60 s, no numerals; tick + check at 30 s -->
   <section class="screen hidden" id="s-record">
+    <!-- English-only line, shown until the account has its first saved recording (decision 30) -->
+    <p class="english hidden" id="rec-english">SoundSmarter works in English only. Recordings in other languages are not analysed.</p>
     <div class="stimulus hidden" id="stimulus"></div>
     <p class="credit hidden" id="credit"></p>
     <p class="prompt-header hidden" id="prompt-header"></p>
@@ -398,6 +491,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 let session = JSON.parse(localStorage.getItem("ss_session") || "null");
 let current = null;      // signed-in: the prompt being answered {id, family, text, ...}
 let baselineLeft = null; // signed-in: recordings still needed before numbers appear
+let savedCount = null;   // signed-in: recordings saved so far (the English-only line shows until the first)
 let pending = [];        // signed-in: prompts whose recordings were sent and are still being analysed
 const signedIn = () => !!session;
 const ACCOUNT_SCREENS = ["s-landing", "s-signin", "s-signup"];
@@ -482,74 +576,184 @@ $("signin-form").onsubmit = async (e) => {
 };
 
 const FAMILY_NAMES = { describe: "Describe", narrate: "Narrate", argue: "Argue", invent: "Invent", explain: "Explain" };
-const fmtDate = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-// How each compared number is written, on the Account table and the results page
-const COMPARED = [
-  ["fillers_per_100", (v) => v.toFixed(1)],
-  ["filled_share_count", (v) => Math.round(v * 100) + "%"],
-  ["mid_pauses_per_100", (v) => v.toFixed(1)],
-  ["speaking_rate_wpm", (v) => Math.round(v) + " wpm"],
-  ["prep_s", (v) => v.toFixed(1) + " s"],
+// ---------- Speech Patterns page (HANDOFF decision 30) ----------
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const DASH = "\u2013";
+const shown = (fmt, v) => (v === null || v === undefined ? DASH : fmt(v));
+const asPct = (v) => Math.round(v * 100) + "%";
+const asSeconds = (v) => v.toFixed(1) + " s";
+// The five tracked metrics, in the order shown. Definitions: the owner's wording (2026-12-01) with "Average" moved in from the labels.
+const METRICS = [
+  { key: "speaking_rate_wpm", label: "Pace", short: "Pace", color: "#2e8b57", fmt: (v) => Math.round(v) + " wpm",
+    def: "Average articulated words per minute from the first word to the last. Fillers are not counted, and time includes pauses." },
+  { key: "delay_s_per_min", label: "Delay time per minute", short: "Delay time", color: "#e0559b", fmt: asSeconds,
+    def: "Average total time of silence or filler words in each minute of spoken responses. Does not include prep time." },
+  { key: "filled_share_delay", label: "Filled share", short: "Filled share", color: "#4a2a7d", fmt: asPct, flagship: true,
+    def: "Average percentage of speaking delay spent using filler words and not silence." },
+  { key: "pause_length_s", label: "Pause length", short: "Pause length", color: "#e8502a", fmt: (v) => v.toFixed(2) + " s",
+    def: "Average length of pauses in speaking, minimum .45s." },
+  { key: "prep_s", label: "Prep time", short: "Prep time", color: "#e0a100", fmt: asSeconds,
+    def: "Average time from prompt appearance to first spoken sound." },
 ];
-const shown = (fmt, v) => (v === null || v === undefined ? "\u2013" : fmt(v));
+const SCOPES = [["all", "Average"], ...Object.entries(FAMILY_NAMES)];
+let patterns = null;                       // what /api/patterns returned
+let scope = "all";                         // the trend tab chosen
+let ticked = new Set(["filled_share_delay"]);  // metrics drawn on the chart
+let openDef = null;                        // the metric whose definition is open
 
-// Baseline and trends (after the 10th recording): one row per prompt type
-async function fillBaselineTable(ready) {
-  $("base-wrap").classList.add("hidden");
-  if (!ready) return;
-  const { rows } = await authJSON("/api/baseline");
-  if (!rows.length) return;
-  $("base-rows").replaceChildren(...rows.map((row) => {
-    const tr = document.createElement("tr");
-    const name = document.createElement("th");
-    name.textContent = FAMILY_NAMES[row.family] || row.family;
-    tr.append(name);
-    for (const [metric, fmt] of COMPARED) {
-      const cell = row.cells[metric], td = document.createElement("td");
-      const since = document.createElement("span");
-      since.className = "since";
-      since.textContent = ` \u2192 ${cell.n ? `${shown(fmt, cell.since)} (${cell.n})` : "\u2013"}`;
-      td.append(shown(fmt, cell.baseline), since);
-      tr.append(td);
-    }
+function fillAverages() {
+  $("sp-stats").replaceChildren(...METRICS.map((m) => {
+    const stat = el("div", "stat" + (m.flagship ? " flagship" : ""));
+    const label = el("button", "stat-label", m.label);
+    label.setAttribute("aria-expanded", openDef === m.key);
+    label.onclick = () => { openDef = openDef === m.key ? null : m.key; fillAverages(); };
+    stat.append(el("span", "stat-value", shown(m.fmt, patterns.averages.all[m.key])), label);
+    return stat;
+  }));
+  const open = METRICS.find((m) => m.key === openDef);
+  $("sp-def").textContent = open ? open.def : "";
+  $("sp-def").classList.toggle("hidden", !open);
+  $("sp-type-rows").replaceChildren(...Object.entries(FAMILY_NAMES).map(([family, name]) => {
+    const tr = el("tr");
+    tr.append(el("th", "", name), ...METRICS.map((m) => el("td", "", shown(m.fmt, patterns.averages[family][m.key]))));
     return tr;
   }));
-  $("base-wrap").classList.remove("hidden");
 }
+
+function fillChartControls() {
+  $("sp-checks").replaceChildren(...METRICS.map((m) => {
+    const label = el("label"), box = el("input");
+    box.type = "checkbox";
+    box.checked = ticked.has(m.key);
+    box.style.setProperty("--c", m.color);
+    box.onchange = () => {
+      if (box.checked) ticked.add(m.key);
+      else if (ticked.size > 1) ticked.delete(m.key);
+      else box.checked = true;  // one metric always stays ticked
+      drawChart();
+    };
+    label.append(box, m.short);
+    return label;
+  }));
+  $("sp-scopes").replaceChildren(...SCOPES.map(([key, name]) => {
+    const tab = el("button", "tab", name);
+    tab.setAttribute("aria-pressed", scope === key);
+    tab.onclick = () => { scope = key; fillChartControls(); drawChart(); };
+    return tab;
+  }));
+}
+
+// One chart for every ticked metric. Each line is the 5-recording rolling average, drawn as
+// change relative to that metric's own baseline average, so different units share one scale.
+function drawChart() {
+  const NS = "http://www.w3.org/2000/svg", W = 900, H = 220, PAD = 12;
+  const svg = $("sp-svg"), tip = $("sp-tip");
+  const node = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  svg.replaceChildren();
+  tip.classList.add("hidden");
+  const data = patterns.trends[scope], recs = data.recordings;
+  const on = METRICS.filter((m) => ticked.has(m.key));
+  const drawn = on.filter((m) => data.metrics[m.key].points.length);
+  const notes = [];
+  if (!recs.length) notes.push("No recordings of this prompt type yet.");
+  else for (const m of on) if (!drawn.includes(m)) notes.push(`${m.short}: no line, because the baseline average is zero or missing.`);
+  $("sp-chart-note").textContent = notes.join(" ");
+  $("sp-chart-note").classList.toggle("hidden", !notes.length);
+  if (!recs.length) return;
+
+  // left to right: the recordings in order, evenly spaced
+  const step = (W - 2 * PAD) / Math.max(1, recs.length - 1);
+  const place = new Map(recs.map((r, i) => [r.n, recs.length === 1 ? W / 2 : PAD + i * step]));
+  // up and down: change from the baseline average, scaled to fit what is drawn
+  const dots = on.length === 1 && drawn.length === 1;  // individual recordings only when one metric is ticked
+  const values = [];
+  for (const m of drawn) for (const p of data.metrics[m.key].points) { values.push(p.rolling); if (dots) values.push(p.change); }
+  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const y = (v) => PAD + (hi - v) / span * (H - 2 * PAD);
+
+  // the baseline recordings, shaded the same blue as the key
+  const base = recs.filter((r) => r.baseline);
+  if (base.length) {
+    const x0 = Math.max(0, place.get(base[0].n) - step / 2), x1 = Math.min(W, place.get(base[base.length - 1].n) + step / 2);
+    svg.append(node("rect", { x: x0, y: 0, width: x1 - x0, height: H, fill: "#73c2fb", opacity: 0.45 }));
+  }
+  for (const m of drawn) {
+    const pts = data.metrics[m.key].points;
+    svg.append(node("polyline", { points: pts.map((p) => `${place.get(p.n)},${y(p.rolling)}`).join(" "),
+      fill: "none", stroke: m.color, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  }
+  if (!dots) return;
+  const m = drawn[0];
+  for (const p of data.metrics[m.key].points) {
+    const x = place.get(p.n), dot = node("circle", { cx: x, cy: y(p.change), r: 4, class: "dot" });
+    const showTip = () => {
+      tip.textContent = `#${p.n} \u00b7 ${m.fmt(p.value)}`;
+      tip.style.left = (x / W * 100) + "%";
+      tip.style.top = (y(p.change) / H * 100) + "%";
+      tip.classList.toggle("left", x > W * 0.8);  // near the right edge the tooltip opens to the left
+      tip.classList.remove("hidden");
+    };
+    dot.addEventListener("pointerenter", showTip);
+    dot.addEventListener("click", showTip);  // touch screens
+    dot.addEventListener("pointerleave", () => tip.classList.add("hidden"));
+    svg.append(dot);
+  }
+}
+
+// Latest Responses: newest first, the latest 5 until "Show all"; a row with numbers opens to show them
+const LATEST = 5;
+let showAll = false;
+function fillResponses() {
+  $("sp-counts").textContent = `${patterns.recordings.length} total \u00b7 ${patterns.today} today`;
+  const list = $("acct-list");
+  list.replaceChildren(...patterns.recordings.slice(0, showAll ? undefined : LATEST).map((r) => {
+    const li = el("li"), row = el("button", "rec-row"), k = r.metrics;
+    row.append(el("span", "num", `#${r.n}`), el("span", "what", r.prompt));
+    li.append(row);
+    if (!k) { row.disabled = true; return li; }  // during baseline: no numbers
+    row.append(el("span", "meta", `\u00b7  ${k.duration_s == null ? DASH : plural(Math.round(k.duration_s), "second")}  \u00b7  ${plural(k.word_count, "word")}`));
+    const detail = el("dl", "rec-detail hidden");
+    // two rows of three (owner, 2026-12-01). Total fillers is a count, kept as extra information.
+    for (const [name, value] of [
+      ["Total time", shown(asSeconds, k.duration_s)], ["Total words", k.word_count], ["Prep time", shown(asSeconds, k.prep_s)],
+      ["Delay time", shown(asSeconds, k.delay_s)], ["Total fillers", shown(String, k.total)], ["Filled share", shown(asPct, k.filled_share_delay)],
+    ]) { const item = el("div"); item.append(el("dt", "", name), el("dd", "", value)); detail.append(item); }
+    row.setAttribute("aria-expanded", "false");
+    row.onclick = () => row.setAttribute("aria-expanded", !detail.classList.toggle("hidden"));
+    li.append(detail);
+    return li;
+  }));
+  if (!list.children.length) list.append(el("li", "", "No responses yet."));
+  $("sp-all").textContent = showAll ? `Show latest ${LATEST}` : `Show all ${patterns.recordings.length}`;
+  $("sp-all").setAttribute("aria-expanded", showAll);
+  $("sp-all").classList.toggle("hidden", patterns.recordings.length <= LATEST);
+}
+
+$("sp-all").onclick = () => { showAll = !showAll; fillResponses(); };
+$("sp-types-tab").onclick = () => $("sp-types-tab").setAttribute("aria-expanded", !$("sp-types").classList.toggle("hidden"));
 
 async function showAccount() {
   show("s-account");
   $("acct-msg").textContent = "";
   try {
+    showAll = false;
     const me = await authJSON("/api/me");
-    $("acct-email").textContent = me.email;
+    $("hdr-email").textContent = me.email;
+    savedCount = me.recordings;
     baselineLeft = Math.max(0, me.baseline_size - me.recordings);
-    $("acct-baseline").textContent = baselineLeft > 0
-      ? `Baseline: ${me.recordings} of ${me.baseline_size} recordings`
-      : `Baseline complete (${me.recordings} recordings)`;
-    $("acct-today").textContent = `Today: ${me.today} of ${me.daily_cap}`;
-    $("acct-record").disabled = me.today >= me.daily_cap;
-    if (me.today >= me.daily_cap) $("acct-msg").textContent = `That's today's ${me.daily_cap} recordings. More tomorrow.`;
-    await fillBaselineTable(baselineLeft === 0);
-    const list = $("acct-list");
-    list.textContent = "";
-    for (const r of await authJSON("/api/recordings")) {
-      const li = document.createElement("li");
-      const when = document.createElement("span");
-      when.className = "when";
-      when.textContent = `${fmtDate(r.created_at)} \u00b7 ${FAMILY_NAMES[r.family] || r.family}`;
-      li.append(when, r.prompt);
-      if (r.metrics) {
-        const nums = document.createElement("div");
-        nums.className = "nums";
-        const prep = r.metrics.prep_s === null ? "no speech" : `${r.metrics.prep_s.toFixed(1)} s prep`;
-        nums.textContent = `${plural(r.metrics.total, "filler")} \u00b7 ${r.metrics.fillers_per_100.toFixed(1)} per 100 words \u00b7 ${prep}`;
-        li.append(nums);
-      }
-      list.append(li);
-    }
-    if (!list.children.length) list.innerHTML = "<li>No recordings yet.</li>";
+    $("hdr-badge").textContent = baselineLeft > 0 ? `${plural(baselineLeft, "response")} needed for baseline!` : "Baseline complete";
+    // The daily limit shows only here, and only once it is reached
+    const capped = me.today >= me.daily_cap;
+    $("acct-record").disabled = capped;
+    $("acct-record").textContent = capped ? `Daily limit reached (${me.daily_cap})`
+      : me.recordings ? "Record another response" : "Record a response";
+    patterns = await authJSON("/api/patterns");
+    $("sp-numbers").classList.toggle("hidden", !patterns.ready);
+    $("sp-wait").classList.toggle("hidden", patterns.ready);
+    $("sp-wait").textContent = `Averages and trends appear after ${me.baseline_size} baseline recordings.`;
+    if (patterns.ready) { fillAverages(); fillChartControls(); drawChart(); }
+    fillResponses();
   } catch (err) {
     if (signedIn()) $("acct-msg").textContent = "Error: " + err.message;
   }
@@ -606,6 +810,10 @@ function show(id) {
   $("wordmark").classList.toggle("hidden", landing);
   $("rule2").classList.toggle("hidden", landing);
   $("topnav").classList.toggle("hidden", !signedIn() || ACCOUNT_SCREENS.includes(id) || id === "s-account");
+  // The Speech Patterns page is wider, and its header row carries the baseline badge and the email
+  document.querySelector("main").classList.toggle("wide", id === "s-account");
+  $("hdr-badge").classList.toggle("hidden", id !== "s-account");
+  $("hdr-email").classList.toggle("hidden", id !== "s-account");
   if (ACCOUNT_SCREENS.includes(id)) bgNote("");
   window.scrollTo(0, 0);
 }
@@ -617,6 +825,7 @@ async function startTake() {
     audio: { noiseSuppression: false, autoGainControl: false, echoCancellation: false },
   });
   show("s-record");
+  $("rec-english").classList.toggle("hidden", !(signedIn() && savedCount === 0));
   $("prompt").textContent = signedIn() ? current.text : PROMPTS[index];  // empty for an image prompt
   const header = signedIn() ? headerFor(current) : "";
   $("prompt-header").textContent = header;
@@ -749,7 +958,7 @@ async function analyse(blob, mimeType, seconds, prompt) {
       current = prompt;  // record the same prompt again
       return showUnusable(data.message);
     }
-    if (prompt) baselineLeft = Math.max(0, data.baseline_size - data.recordings);
+    if (prompt) { baselineLeft = Math.max(0, data.baseline_size - data.recordings); savedCount = data.recordings; }
     track("analysis_done", { fillers: data.total, um: data.breakdown.um, uh: data.breakdown.uh, seconds,
       analysis_ms: Date.now() - analysisStartedAt, background: movedOn });
     if (movedOn) { bgNote("Previous response saved."); return; }
@@ -808,12 +1017,12 @@ function fillResults(data, inBaseline) {
   $("rate").textContent = `${data.fillers_per_100.toFixed(1)} fillers per 100 words`;
   $("prep").textContent = data.prep_s === null ? "No speech detected" : `${data.prep_s.toFixed(1)} seconds prep time`;
   const pct = (v) => Math.round(v * 100) + "%";
-  const share = data.filled_share_count;  // null when the recording had no fillers and no silent pauses
+  const share = data.filled_share_delay;  // by time (owner, 2026-12-01); null when the recording had no fillers and no silent pauses
   $("filled").textContent = share === null || share === undefined ? "No fillers or silent pauses" : `${pct(share)} filled share`;
   // From the 11th recording: the user's own baseline for this prompt type, beside each number that has one
   const base = data.baseline || {};
   for (const [id, metric, fmt] of [["rate", "fillers_per_100", (v) => v.toFixed(1)], ["prep", "prep_s", (v) => v.toFixed(1) + " s"],
-                                   ["filled", "filled_share_count", pct]]) {
+                                   ["filled", "filled_share_delay", pct]]) {
     if (base[metric] === null || base[metric] === undefined) continue;
     const span = document.createElement("span");
     span.className = "vs-base";

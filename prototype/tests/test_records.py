@@ -114,24 +114,50 @@ def ten_baseline_recordings():
     return recs
 
 
-def test_no_table_until_the_baseline_is_complete():
-    assert records.baseline_table(ten_baseline_recordings()[:9]) == []
+def test_no_patterns_until_the_baseline_is_complete():
+    assert records.patterns(ten_baseline_recordings()[:9]) == {"ready": False}
     assert records.baseline_for(ten_baseline_recordings(), "describe") is None  # the 10th shows no numbers
 
 
-def test_table_rows_are_families_with_baseline_then_average_since():
+def test_averages_are_all_time_overall_and_by_family():
     recs = ten_baseline_recordings() + [
-        rec("describe", "text", fillers_per_100=2.0, prep_s=0.5, speaking_rate_wpm=130.0),
-        rec("describe", "image", fillers_per_100=3.0, prep_s=1.5, speaking_rate_wpm=150.0),
-        rec("narrate", "text", fillers_per_100=1.0, prep_s=1.0),  # stored before metrics v2: no speaking rate
+        rec("describe", "text", prep_s=0.5, speaking_rate_wpm=100.0),
+        rec("narrate", "text", prep_s=1.0),  # no speaking rate stored: left out of that average
     ]
-    rows = {r["family"]: r["cells"] for r in records.baseline_table(recs)}
-    assert list(rows) == list(records.FAMILIES)  # one row per family, text and image together
-    assert rows["describe"]["fillers_per_100"] == {"baseline": 5.0, "since": 2.5, "n": 2}  # text 4.0 and image 6.0 averaged
-    assert rows["argue"]["fillers_per_100"] == {"baseline": 5.0, "since": None, "n": 0}
-    assert rows["narrate"]["fillers_per_100"] == {"baseline": 5.0, "since": 1.0, "n": 1}
-    assert rows["narrate"]["speaking_rate_wpm"] == {"baseline": 130.0, "since": None, "n": 0}
-    assert rows["describe"]["filled_share_count"] == {"baseline": None, "since": None, "n": 0}  # never stored
+    avg = records.patterns(recs)["averages"]
+    assert list(avg) == ["all", *records.FAMILIES]
+    assert avg["all"]["prep_s"] == 1.375                 # (10 x 1.5 + 0.5 + 1.0) / 12, baseline recordings included
+    assert avg["describe"]["speaking_rate_wpm"] == 120.0  # 120, 140 and 100
+    assert avg["narrate"]["speaking_rate_wpm"] == 130.0
+    assert avg["argue"]["filled_share_delay"] is None     # never stored
+
+
+def test_trend_is_a_rolling_average_of_change_from_the_baseline():
+    later = [rec("describe", "text", prep_s=v) for v in (3.0, 3.0, 3.0, 3.0, 3.0, 0.75)]
+    out = records.patterns(ten_baseline_recordings() + later)["trends"]
+    everything = out["all"]
+    assert [r["n"] for r in everything["recordings"]] == list(range(1, 17))
+    assert [r["baseline"] for r in everything["recordings"]] == [True] * 10 + [False] * 6
+    prep = everything["metrics"]["prep_s"]
+    assert prep["baseline"] == 1.5                       # ten recordings of 1.0 and 2.0
+    first, fifteenth, last = prep["points"][0], prep["points"][14], prep["points"][15]
+    assert (first["n"], first["value"], first["change"], first["rolling"]) == (1, 1.0, -0.333, -0.333)
+    assert fifteenth["rolling"] == 1.0                   # five recordings of 3.0: double the baseline
+    assert (last["change"], last["rolling"]) == (-0.5, 0.7)  # (3 + 3 + 3 + 3 + 0.75) / 5 = 2.55, against 1.5
+    # one family's tab: only its recordings, against its own two baseline recordings
+    describe = out["describe"]
+    assert [r["n"] for r in describe["recordings"]] == [1, 2, 11, 12, 13, 14, 15, 16]
+    assert sum(r["baseline"] for r in describe["recordings"]) == 2
+    assert describe["metrics"]["prep_s"]["points"][2]["rolling"] == 0.333  # (1 + 2 + 3) / 3 = 2.0, against 1.5
+
+
+def test_no_trend_line_when_the_baseline_average_is_zero_or_missing():
+    recs = [rec("describe", "text", filled_share_delay=0.0, prep_s=1.0) for _ in range(10)]
+    recs.append(rec("describe", "text", filled_share_delay=0.5, prep_s=1.0))
+    metrics = records.patterns(recs)["trends"]["all"]["metrics"]
+    assert metrics["filled_share_delay"] == {"baseline": 0.0, "points": []}   # change from zero can't be worked out
+    assert metrics["speaking_rate_wpm"] == {"baseline": None, "points": []}   # never stored
+    assert len(metrics["prep_s"]["points"]) == 11
 
 
 def test_results_baseline_is_the_average_of_the_family():

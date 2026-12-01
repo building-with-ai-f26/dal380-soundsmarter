@@ -10,6 +10,19 @@ Shown on the results page (owner, 2026-11-15):
   - silent pause: a gap of PAUSE_S or more between two words. Deliberately low,
     so each speaker's own pause pattern shows up as a baseline.
 
+Shown on the Speech Patterns page (HANDOFF decision 30):
+  - pause length: the average length of the recording's pauses, mid-sentence
+    and sentence-end together
+  - delay time: the seconds of all those pauses plus the seconds spent saying
+    fillers (owner, 2026-12-01: "fillers are part of delays"). Prep time is
+    not in it. Per minute, it is divided by the time from the first word's
+    start to the last word's end.
+  - filled share (owner, 2026-12-01: by time): of the delay time, the share
+    spent saying fillers and not in silence. Everyone delays; this says how.
+    Stored as filled_share_delay. The two older versions below stay stored.
+  - total time: prompt reveal to the end of the last word (no audio is stored,
+    so silence after the last word is not known)
+
 Stored with every signed-in recording (HANDOFF decisions 23, 25 and 26):
   - pauses split by position: a sentence-end pause follows the end of a
     sentence; any other pause is mid-sentence. A sentence ends at a word that
@@ -147,6 +160,7 @@ def compute(response: dict) -> dict:
     touches_filler = [is_filler[p["before"]] or is_filler[p["after"]] for p in pauses]
     filled_time = sum(w["end"] - w["start"] for w, f in zip(words, is_filler)
                       if f and w.get("start") is not None and w.get("end") is not None)
+    filler_s = filled_time  # the fillers' own sound, before any pause touching them is added
     filled_time += sum(p["s"] for p, t in zip(pauses, touches_filler) if t)
     silent = [p for p, t in zip(pauses, touches_filler) if not t]
 
@@ -161,6 +175,12 @@ def compute(response: dict) -> dict:
         "mid_pauses_per_100": per_100(len(mid_pauses)),
         "end_pauses": len(end_pauses),
         "end_pause_s": round(sum(p["s"] for p in end_pauses), 2),
+        "pauses": len(pauses),
+        "pause_s": round(sum(p["s"] for p in pauses), 2),
+        "pause_length_s": round(sum(p["s"] for p in pauses) / len(pauses), 2) if pauses else None,
+        "delay_s": round(sum(p["s"] for p in pauses) + filler_s, 2),
+        "delay_s_per_min": round((sum(p["s"] for p in pauses) + filler_s) / span * 60, 1) if span else None,
+        "duration_s": round(last, 1) if last is not None else None,
         "speaking_rate_wpm": speaking_rate,
         "articulation_rate_wpm": articulation_rate,
         "repetitions": sum(lab == "repetition" and not f for lab, f in zip(labels, is_filler)),
@@ -170,6 +190,7 @@ def compute(response: dict) -> dict:
         "corrections": sum(a.get("type") == "correction" for a in alignment),
         "filled_hesitations": fillers,
         "silent_hesitations": len(silent),
+        "filled_share_delay": share(filler_s, sum(p["s"] for p in pauses)),  # the one shown
         "filled_share_count": share(fillers, len(silent)),
         "filled_share_time": share(filled_time, sum(p["s"] for p in silent)),
         "word_forms": wordlist.count_forms([w.get("word", "") for w in words]),
