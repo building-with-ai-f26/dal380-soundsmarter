@@ -690,7 +690,8 @@ async function onStopped(r) {
     show("s-review");
     return;
   }
-  analyse(lastBlob, lastMime, lastSeconds, null);
+  // Signed out while recording (the demo version was removed 2026-11-30): nothing is sent
+  signOut("Signed out. Please sign in again.");
 }
 
 // Sound-level check in the browser, before anything is sent. Returns "silent",
@@ -764,7 +765,7 @@ async function analyse(blob, mimeType, seconds, prompt) {
     $("results-btn").classList.add("primary");
     $("results-btn").textContent = "Record Next Response";
     $("results-btn").disabled = false;
-    $("results-btn").onclick = () => { if (signedIn()) startSignedIn(); else { nextPrompt(); startTake(); } };
+    $("results-btn").onclick = () => { if (signedIn()) startSignedIn(); else signOut("Signed out. Please sign in again."); };
     $("analyze-error").textContent = "Error: " + err.message;
   } finally {
     pending = pending.filter((p) => p !== prompt);

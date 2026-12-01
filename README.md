@@ -4,7 +4,7 @@
 
 - **Builder:** Duncan Lindsay (`@duncanlindsay`), Pod 10, NYU Stern "Building with AI", Fall 2026
 - **Product Page (PRD and build log):** https://building-with-ai-f26.github.io/dal380-soundsmarter/
-- **Live app:** https://soundsmarter-demo.onrender.com/ (needs a demo code, or an account made with a personal sign-up code; the first load can take about 30 seconds)
+- **Live app:** https://soundsmarter-demo.onrender.com/ (needs an account made with a personal sign-up code; the first load can take about 30 seconds)
 - **Status:** Build 3, Nov. 23, 2026 (tag `build-3`)
 
 <img src="docs/images/readme-results.png" alt="A SoundSmarter results page: filler count, fillers per 100 words and prep time beside the baseline, then the transcription with silent pauses marked" width="480" align="right">
