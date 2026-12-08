@@ -450,7 +450,7 @@ The first list is settled and should not be relitigated. The second list is prop
 16. **Build 3 scope (2026-11-21, owner):** decisions 16–24 supersede `design/2026-11-21-build3-brief.md` wherever they differ.
 17. **Consent (2026-11-21):** consent is required to create an account; no consent, no account. Decision 14 stands: every signed-in recording stores metrics and the full transcription response, no audio.
 18. **English only (2026-11-21):** stated before sign-up and before the first recording. *(2026-11-22: the line is also on the Account page beside the record button, so signed-in users see it before every recording.)* *(Changed 2026-12-01 by the owner: on the Speech Patterns page the line moves to the footer beside Sign out, and it is shown on the record screen before the first recording. See decision 30.)*
-19. **Baseline (2026-11-21):** the first 10 recordings, 2 per prompt type, prompt types interleaved. During baseline the user gets playback and transcript, no numbers. After the 10th, the baseline map appears. From the 11th on, each result is shown against the user's baseline for that prompt type.
+19. **Baseline (2026-11-21):** the first 10 recordings, 2 per prompt type, prompt types interleaved. During baseline the user gets playback and transcript, no numbers. After the 10th, the baseline map appears. From the 11th on, each result is shown against the user's baseline for that prompt type. *(Changed 2026-12-08 by the owner: from the 11th, the results page compares a recording with the user's all-time averages, the same ones the Speech Patterns page shows, and only when the user opens "Compare to Average". The prompt-type baseline is no longer shown there. See decision 31.)*
 20. **Send or Discard (2026-11-21):** nothing goes to transcription until the user confirms. After stopping, the user chooses Send or Discard. Discard gives a new prompt from the same prompt type, costs nothing, and is recorded like a skip.
 21. **Unusable audio (2026-11-21):** caught before a row is saved: no numbers, nothing stored, a re-record message. Before upload: too little sound or bad input level. After transcription: too few words, implausible words per second, or non-English text. *(Built 2026-11-22, Slice B, owner's calls: the checks apply to signed-in users; demo-code visitors keep the instant flow. Before upload, the browser rejects a recording that is 85% or more near-silent, or more than 1% clipped; nothing is sent and it does not count toward the daily cap. After transcription, the server rejects fewer than 15 words, a rate outside 0.8 to 5 words per second, or a language other than English; it stores a `rejected` event, which counts toward the cap, and no recording row. In both cases the user records the same prompt again. A rejected recording uses no baseline slot.)* *(Fixed 2026-11-22 after the third review: a prompt whose recording was rejected is not used up, so if the user has already moved on it can be served again later; and a rejected attempt no longer clears the list of prompts skipped before the recording that is finally saved.)*
 22. **Prompt engine (2026-11-21):**
@@ -560,6 +560,21 @@ The first list is settled and should not be relitigated. The second list is prop
       - **What is shown for older recordings differs from what is stored.** Earlier notes (decision 23) say rows stored under an older metrics version "keep their numbers; no backfill". That is still true of the database. On the page, and in the baseline beside a new result, an older recording is shown with today's definitions, worked out from its transcription. If one cannot be worked out, it is shown with its stored numbers.
       - **Working the numbers out on every page load is temporary** (owner: "this is for design but it hsouldnt download every time"). Every recording stored before version 4 has its transcription fetched and recalculated on each load of the page and after each new recording, which grows with the account. The fix, rewriting the stored numbers once, is a data change on both projects; scoped with the slow-loading work for 2026-12-07.
 
+31. **Results page in the Speech Patterns style (2026-12-08, owner; designed in Claude).** It replaces the Build 2 cards. Where the agent had to choose, the choice is under Questions for design, "Results page".
+    - **During the baseline:** no change (decision 19). Playback and the transcription, no numbers.
+    - **After the baseline:**
+      - **Title row:** "#N" and the prompt text on the left. An image prompt is shown by its picture's name, and a pair as "Book / Television", the same as the Speech Patterns list. Under it: "M seconds · W words". On the right: a "Record Next Response" button. There is no other record button on the page.
+      - **One stat row of three**, styled like the Speech Patterns row: Pace, Filled share (the flagship), Pause length. They show this recording's own values. Clicking a label opens its definition: the Speech Patterns wording without "Average".
+      - **A centred yellow tab hangs under the row: "Compare to Average".** It turns purple when open and shows "Average N" under each value. These are the same all-time averages the Speech Patterns page shows.
+      - **Playback**, when the audio is still in the browser.
+      - **Transcript:** silent pauses as blue chips and fillers in yellow, with a key under it. There is no "Transcription" heading and no count above it.
+      - **Removed:** the Fillers / Ums / Uhs box and the blue boxes (fillers per 100 words, prep time and filled share, each with its baseline beside it). There is no chart.
+    - **Owner's answers (2026-12-08):**
+      - Pause length keeps "Average" in its definition on the results page ("Average length of pauses in speaking, minimum .45s."), because a recording's number is the average of its pauses. Pace and Filled share drop it.
+      - The button reads "Record Next Response", capitalised, both during and after the baseline.
+      - At the daily limit, the results page's record button is greyed out and reads "Daily limit reached (20)", the same as on Speech Patterns.
+      - Older recordings do not open on the results page from the Speech Patterns list. Not to be built.
+
 **Proposed, not yet objected to**
 
 1. Two WPM figures: speaking rate and articulation rate.
@@ -617,6 +632,14 @@ Added by the coding agent for the next design review. Resolved items move into *
   - **English-only line "before the first recording":** *Built:* at the top of the record screen while the account has no saved recording, and not after. The other reading is the first recording of every visit.
   - **Header on the other screens:** *Built:* the badge and the email appear on the Speech Patterns page only. 
   - **Page width:** *Built:* this page is wider than the others (about 980 px against 640 px) so five stats fit in one row. On a phone the stats wrap.
+
+- [ ] **Results page** (decision 31, 2026-12-08). What the spec left open, and what the agent built in the meantime:
+  - **Which averages:** *Built:* the all-time averages with this recording included, the same numbers the Speech Patterns page shows straight after it. The server sends them with the results, so opening the tab needs no wait.
+  - **A value that doesn't exist:** a recording with no pause has no pause length, and one with no filler and no pause has no filled share. *Built:* a dash, as on Speech Patterns. An average with nothing in it is also a dash.
+  - *Answered 2026-12-08 (see decision 31): pause length's definition, the button's wording, the daily limit, and opening older recordings.*
+  - **Page width:** *Built:* the normal width (640 px), since three stats fit. Speech Patterns is wider.
+  - **The prompt-type baseline on the server:** the results no longer show it, but the server still sends it. *Built:* left in place to keep the change small; it can be removed with its tests later.
+  - **The 10th recording** completes the baseline and still shows the baseline view. Numbers start from the 11th, as before.
 
 - [ ] **To build, from the weekly review** (owner, 2026-11-23; the review file is kept on the owner's machine, not in the repo):
   - **Filled share on the results page.** It is the headline metric (Ideas considered; decision 26) and appeared only in the Account table. *Built 2026-11-23 on branch `review-followups`: a third blue box, "N% of delays filled" (owner's approval of the agent's wording), with the prompt type baseline beside it from the 11th recording. "No delays" when a recording has no filler and no silent pause. Shown to demo-code visitors too.* *Until the results build-out, the number still counts each filler as its own delay (metrics version 3), not a chain of fillers and pauses as one.* *Changed the same day after the fresh-pi review (owner: "fix finding 4 with proper verbiage"): the box reads "N% filled share", or "No fillers or silent pauses", so the label does not claim the one-chain-one-Delay count before it is built.*
