@@ -5,9 +5,9 @@
 - **Builder:** Duncan Lindsay (`@duncanlindsay`), Pod 10, NYU Stern "Building with AI", Fall 2026
 - **Product Page (PRD and build log):** https://building-with-ai-f26.github.io/dal380-soundsmarter/
 - **Live app:** https://soundsmarter-demo.onrender.com/ (needs an account made with a personal sign-up code; the first load can take about 30 seconds)
-- **Status:** Build 3, Nov. 23, 2026 (tag `build-3`)
+- **Status:** Build 4, Dec. 8, 2026 (submitted late)
 
-<img src="docs/images/readme-results.png" alt="A SoundSmarter results page: filler count, fillers per 100 words and prep time beside the baseline, then the transcription with silent pauses marked" width="480" align="right">
+<img src="docs/images/build4-results-design.png" alt="The SoundSmarter results page design: pace, filled share and pause length for one recording, a Compare to Average tab, playback, then the transcription with silent pauses marked" width="480" align="right">
 
 ## What it does
 
@@ -16,7 +16,7 @@
 3. **Record.** 30 to 60 seconds in the browser, then Send or Discard.
 4. **Analyze.** Nyra Labs CrisperWhisper 2 keeps every filler and times every word. The app computes the numbers in code. For accounts, unusable recordings are rejected.
 5. **Baseline.** The first 10 recordings give playback and a transcription, no numbers.
-6. **Results.** After the 10th, the Speech Patterns page shows five averages (pace, delay time per minute, filled share, pause length, prep time), overall and by prompt type, with a trend chart against the baseline. From the 11th, each recording's numbers appear beside the baseline.
+6. **Results.** After the 10th, the Speech Patterns page shows five averages (pace, delay time per minute, filled share, pause length, prep time), overall and by prompt type, with a trend chart against the baseline. From the 11th, each recording's results page shows its pace, filled share and pause length, with definitions and a "Compare to Average" tab.
 
 Every recording needs an account. The code-only demo version was removed on 2026-11-30 (see SECURITY.md, section 5).
 
