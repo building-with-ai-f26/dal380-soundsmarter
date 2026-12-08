@@ -102,14 +102,13 @@
   .analyze-actions { margin-bottom: 48px; }
   .analyze-actions .primary { font-size: 21px; padding: 14px 32px; min-width: 220px; }
 
-  /* results */
-  .cards { display: flex; gap: 22px; align-items: center; margin-bottom: 40px; }
-  .card-fillers { background: var(--rule); border: 2px solid var(--purple); padding: 22px; }
-  .cf-num { font-size: 64px; font-weight: 700; color: var(--purple); line-height: 1; }
-  .cf-label { font-size: 34px; font-weight: 700; margin-left: 10px; }
-  .cf-chips { display: flex; gap: 10px; margin-top: 16px; }
-  .card-right { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
-  .ybox { background: var(--yellow); padding: 8px 14px; font-weight: 700; font-size: 18px; text-shadow: none; }
+  /* results (decision 31: the Speech Patterns style after the baseline) */
+  .res-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 24px; margin-bottom: 22px; }
+  .res-title { font-size: 22px; line-height: 1.3; }
+  .res-title #res-prompt { font-weight: 500; }
+  .res-meta { font-size: 16px; margin-top: 4px; }
+  .res-head .primary { flex: none; }
+  .stat-avg { display: block; font-size: 15px; color: var(--purple); margin-top: 2px; }
   .bbox { background: var(--blue); padding: 14px 18px; font-weight: 700; font-size: 19px; text-shadow: none; display: inline-block; }
   .player { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 18px 0; margin-bottom: 18px; }
   .player .track { flex: 1; height: 6px; background: var(--rule); position: relative; cursor: pointer; }
@@ -141,7 +140,6 @@
   .small-btn { font-size: 15px; padding: 7px 16px; }
   .english { font-size: 16px; font-weight: 700; margin-bottom: 18px; }
   .error { color: #b00020; }
-  .vs-base { color: var(--grey); font-weight: 400; }
 
   /* Speech Patterns page (HANDOFF decision 30) */
   .sp-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
@@ -210,9 +208,7 @@
     .landing svg { width: 140px; height: 140px; }
     .landing h1 { font-size: 40px; }
     .prompt { font-size: 23px; }
-    .cards { flex-direction: column; align-items: flex-start; }
-    .cf-num { font-size: 52px; }
-    .cf-label { font-size: 28px; }
+    .res-head { flex-direction: column; }
     /* Speech Patterns only: the badge takes the name's place beside the logo */
     main.wide .wordmark { grid-template-columns: auto 1fr; }
     main.wide .wm-logo span { display: none; }
@@ -410,20 +406,23 @@
   <section class="screen hidden" id="s-results">
     <!-- Signed-in, during baseline: playback and transcript, no numbers -->
     <p class="bbox hidden" id="baseline-note" style="margin-bottom:30px"></p>
-    <div class="cards" id="cards">
-      <div class="card-fillers">
-        <div><span class="cf-num" id="total"></span> <span class="cf-label" id="total-label"></span></div>
-        <div class="cf-chips"><span class="ybox" id="ums"></span><span class="ybox" id="uhs"></span></div>
+    <!-- After the baseline (decision 31): title row, three stats, "Compare to Average" -->
+    <div class="res-head ph-no-capture hidden" id="res-head">
+      <div>
+        <h1 class="res-title"><span class="num" id="res-n"></span> <span id="res-prompt"></span></h1>
+        <p class="res-meta" id="res-meta"></p>
       </div>
-      <div class="card-right">
-        <div class="bbox" id="rate"></div>
-        <div class="bbox" id="prep"></div>
-        <!-- Filled share, the headline metric (owner, 2026-11-23) -->
-        <div class="bbox" id="filled"></div>
+      <button class="primary" id="res-next">Record Next Response</button>
+    </div>
+    <div class="hidden" id="res-numbers">
+      <div class="box">
+        <div class="stats" id="res-stats"></div>
+        <p class="stat-def hidden" id="res-def"></p>
       </div>
+      <div class="tabs"><button class="tab" id="res-compare" aria-expanded="false">Compare to Average</button></div>
     </div>
 
-    <div class="player">
+    <div class="player" id="player">
       <button id="play">Playback</button>
       <div class="track" id="track"><div class="done" id="done"></div></div>
       <audio id="audio" preload="auto"></audio>
@@ -436,7 +435,8 @@
       <p class="legend" id="legend"><span class="f">filler</span> <span class="p">silent pause</span></p>
     </div>
 
-    <div class="results-actions">
+    <!-- During the baseline only; after it, the title row has the one record button -->
+    <div class="results-actions" id="results-actions">
       <button class="primary" id="next">Record Next Response</button>
       <p class="message" id="left"></p>
     </div>
@@ -1005,35 +1005,61 @@ function startCountdown(inBaseline) {
 }
 
 // ---------- results ----------
+// After the baseline (decision 31): this recording's own Pace, Filled share and Pause length in the
+// Speech Patterns row style. "Compare to Average" adds the all-time averages under each value.
+const RESULT_METRICS = ["speaking_rate_wpm", "filled_share_delay", "pause_length_s"].map((k) => METRICS.find((m) => m.key === k));
+let result = null, resultDef = null, comparing = false;
+
+function fillResultStats() {
+  $("res-stats").replaceChildren(...RESULT_METRICS.map((m) => {
+    const stat = el("div", "stat" + (m.flagship ? " flagship" : ""));
+    stat.append(el("span", "stat-value", shown(m.fmt, result[m.key])));
+    if (comparing) stat.append(el("span", "stat-avg", "Average " + shown(m.fmt, (result.averages || {})[m.key])));
+    const label = el("button", "stat-label", m.label);
+    label.setAttribute("aria-expanded", resultDef === m.key);
+    label.onclick = () => {
+      resultDef = resultDef === m.key ? null : m.key;
+      if (resultDef) track("result_definition_opened", { metric: m.key });
+      fillResultStats();
+    };
+    stat.append(label);
+    return stat;
+  }));
+  // The Speech Patterns definition without "Average", since it describes this one recording.
+  // Pause length keeps it: a recording's number is the average of its pauses (owner, 2026-12-08).
+  const open = RESULT_METRICS.find((m) => m.key === resultDef);
+  const def = !open ? "" : open.key === "pause_length_s" ? open.def : open.def.replace(/^Average (\w)/, (_, c) => c.toUpperCase());
+  $("res-def").textContent = def;
+  $("res-def").classList.toggle("hidden", !open);
+  $("res-compare").setAttribute("aria-expanded", comparing);
+}
+$("res-compare").onclick = () => { comparing = !comparing; if (comparing) track("compare_to_average_opened"); fillResultStats(); };
+
 function fillResults(data, inBaseline) {
   // Baseline (signed-in, first 10): playback and plain transcript only, no numbers or highlights
-  $("cards").classList.toggle("hidden", inBaseline);
-  $("legend").classList.toggle("hidden", inBaseline);
+  for (const id of ["res-head", "res-numbers", "legend"]) $(id).classList.toggle("hidden", inBaseline);
+  $("results-actions").classList.toggle("hidden", !inBaseline);
+  $("word-count").classList.toggle("hidden", !inBaseline);
   $("baseline-note").classList.toggle("hidden", !inBaseline);
   if (inBaseline) $("baseline-note").textContent = baselineLeft > 0
     ? `Baseline: ${data.recordings} of ${data.baseline_size}. Numbers appear after ${data.baseline_size} recordings.`
     : "Baseline complete. Numbers appear from the next recording.";
 
-  $("total").textContent = data.total;
-  $("total-label").textContent = data.total === 1 ? "Filler" : "Fillers";
-  $("ums").textContent = plural(data.breakdown.um, "Um");
-  $("uhs").textContent = plural(data.breakdown.uh, "Uh");
-  $("rate").textContent = `${data.fillers_per_100.toFixed(1)} fillers per 100 words`;
-  $("prep").textContent = data.prep_s === null ? "No speech detected" : `${data.prep_s.toFixed(1)} seconds prep time`;
-  const pct = (v) => Math.round(v * 100) + "%";
-  const share = data.filled_share_delay;  // by time (owner, 2026-12-01); null when the recording had no fillers and no silent pauses
-  $("filled").textContent = share === null || share === undefined ? "No fillers or silent pauses" : `${pct(share)} filled share`;
-  // From the 11th recording: the user's own baseline for this prompt type, beside each number that has one
-  const base = data.baseline || {};
-  for (const [id, metric, fmt] of [["rate", "fillers_per_100", (v) => v.toFixed(1)], ["prep", "prep_s", (v) => v.toFixed(1) + " s"],
-                                   ["filled", "filled_share_delay", pct]]) {
-    if (base[metric] === null || base[metric] === undefined) continue;
-    const span = document.createElement("span");
-    span.className = "vs-base";
-    span.textContent = ` \u00b7 baseline ${fmt(base[metric])}`;
-    $(id).append(span);
+  if (!inBaseline) {
+    // Title row: "#N" and the prompt (an image prompt by its picture's name), then length and words
+    $("res-n").textContent = `#${data.n}`;
+    $("res-prompt").textContent = data.prompt;
+    $("res-meta").textContent = `${data.duration_s == null ? DASH : plural(Math.round(data.duration_s), "second")} \u00b7 ${plural(data.word_count, "word")}`;
+    result = data; resultDef = null; comparing = false;
+    fillResultStats();
   }
-  $("word-count").textContent = inBaseline ? "Transcription" : `Transcription (${plural(data.word_count, "word")})`;
+  $("word-count").textContent = "Transcription";
+  // At the daily limit the record button is greyed out, as on Speech Patterns (owner, 2026-12-08)
+  const capped = data.today != null && data.today >= data.daily_cap;  // unknown count: not greyed out
+  for (const id of ["next", "res-next"]) {
+    $(id).disabled = capped;
+    $(id).textContent = capped ? `Daily limit reached (${data.daily_cap})` : "Record Next Response";
+  }
 
   // Transcript: fillers highlighted yellow, silent pauses as blue duration chips
   const p = $("transcript");
@@ -1056,6 +1082,7 @@ function fillResults(data, inBaseline) {
     }
   });
 
+  $("player").classList.toggle("hidden", !audioUrl);  // playback only while the audio is still in the browser
   $("audio").src = audioUrl;
   $("done").style.width = "0%";
   $("play").textContent = "Playback";
@@ -1103,7 +1130,7 @@ $("skip").onclick = async () => {
     body: JSON.stringify({ prompt_id: current.id, event: "skipped" }) }); } catch (err) { /* still move on */ }
   startSignedIn(current.family);
 };
-$("next").onclick = () => { $("audio").pause(); if (signedIn()) return startSignedIn(); nextPrompt(); startTake(); };
+$("next").onclick = $("res-next").onclick = () => { $("audio").pause(); if (signedIn()) return startSignedIn(); nextPrompt(); startTake(); };
 
 // Signed-in: Send or Discard after stopping
 $("send").onclick = () => { track("response_sent"); analyse(lastBlob, lastMime, lastSeconds, current); };

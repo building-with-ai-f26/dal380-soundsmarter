@@ -82,6 +82,8 @@ class FakeSupabase:
             return httpx.Response(500, text="could not save")
         if request.method == "POST":
             self.inserted.append((table, json.loads(request.content)))
+            if table == "prompt_events" and json.loads(request.content).get("event") in ("sent", "rejected"):
+                self.sent_today += 1  # counted toward today's limit, as the database would
             return httpx.Response(201, json=[json.loads(request.content)])
         if table == "consents":
             return httpx.Response(200, json=[{"id": 1}] if self.consented else [])
@@ -394,3 +396,58 @@ def test_results_baseline_carries_filled_share_by_time(fake):
     body = post_recording(TestClient(server.app)).json()
     assert body["baseline"]["filled_share_delay"] == 0.2 and "filled_share_count" not in body["baseline"]
     assert 0 <= body["filled_share_delay"] <= 1  # this recording's own number, the one the box shows
+
+
+def test_results_carry_the_title_row_and_no_averages_during_baseline(fake):
+    """Decision 31: '#N' and the prompt for the title row; no averages until the baseline is complete.
+
+    The fake database does not add the recording just sent to what it returns, so fake.recordings
+    stands for every recording stored after the save, this one included: here it is the 9th."""
+    fake.recordings = [stored(n) for n in range(9)]
+    body = post_recording(TestClient(server.app)).json()
+    assert (body["n"], body["prompt"], body["averages"]) == (9, "Describe a kitchen.", None)
+
+
+def test_results_carry_the_same_averages_as_speech_patterns(fake):
+    """'Compare to Average' shows the all-time averages the Speech Patterns page shows."""
+    fake.recordings = [stored(n, metrics={"speaking_rate_wpm": 100 + n, "pause_length_s": 0.5,
+                                          "filled_share_delay": 0.1 * (n % 2)}) for n in range(11)]
+    c, auth = TestClient(server.app), {"Authorization": "Bearer user-token"}
+    body = post_recording(c).json()
+    assert body["averages"] == c.get("/api/patterns", headers=auth).json()["averages"]["all"]
+    assert body["averages"]["speaking_rate_wpm"] == 105.0 and body["n"] == 11
+
+
+def test_an_image_prompt_is_named_by_its_pictures_on_the_results(fake):
+    fake.prompts = [IMAGE_PROMPT]
+    body = TestClient(server.app).post("/transcribe", content=b"audio", headers={
+        "Authorization": "Bearer user-token", "X-Prompt-Id": "arg-i-01", "Content-Type": "audio/webm"}).json()
+    assert body["prompt"] == "Cat / Dog"
+
+
+def test_results_carry_todays_count_so_the_button_can_grey_out_at_the_limit(fake):
+    fake.sent_today = 18
+    body = post_recording(TestClient(server.app)).json()
+    assert (body["today"], body["daily_cap"]) == (19, server.records.DAILY_CAP)  # this recording counted
+    body = post_recording(TestClient(server.app)).json()
+    assert body["today"] == body["daily_cap"] == 20  # the 20th: the page greys the button out
+
+
+def test_a_failed_lookup_after_the_save_still_returns_the_results(fake, monkeypatch):
+    """Review finding 1: the recording is saved, so the page must not be told it wasn't."""
+    calls = []
+    async def counted(token):  # the daily-limit check before the save still works
+        calls.append(1)
+        if len(calls) > 1:
+            raise RuntimeError("database hiccup")
+        return 0
+    monkeypatch.setattr(server, "today_count", counted)
+    r = post_recording(TestClient(server.app))
+    assert r.status_code == 200 and r.json()["saved"] and r.json()["today"] is None
+
+
+def test_prompt_names_fall_back_to_picture():
+    assert server.prompt_name({"text": "", "stimulus_id": None}, {}) == "Picture"
+    assert server.prompt_name({"text": "", "stimulus_id": "s1"}, {}) == "Picture"  # picture not found
+    assert server.prompt_name({"text": "", "stimulus_id": "s1"}, {"s1": None}) == "Picture"  # no title
+    assert server.prompt_name({"text": "", "stimulus_id": "s1"}, {"s1": "Book | Television"}) == "Book / Television"
