@@ -182,7 +182,7 @@
     <!-- LEFT: product showcase -->
     <div class="panel" id="live-demo">
       <h2>Product Showcase</h2>
-      <p class="status"><strong>Current Status:</strong> Build 3 live hosted by Render (merged in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/10" target="_blank" rel="noopener">PR #10</a>)</p>
+      <p class="status"><strong>Current Status:</strong> Build 4 live hosted by Render (merged in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/16" target="_blank" rel="noopener">PR #16</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/17" target="_blank" rel="noopener">PR #17</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/18" target="_blank" rel="noopener">PR #18</a> and <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/19" target="_blank" rel="noopener">PR #19</a>)</p>
       <div class="demo-row">
         <a class="btn" href="https://soundsmarter-demo.onrender.com/" target="_blank" rel="noopener" onclick="window.posthog && posthog.capture('clicked_try_product')">Demo the Product →</a>
         <ul class="demo-notes">
@@ -194,9 +194,9 @@
       <div class="toggle tabs" role="tablist"><button type="button" role="tab" data-screen="landing" aria-pressed="true">Landing</button><button type="button" role="tab" data-screen="record" aria-pressed="false">Record</button><button type="button" role="tab" data-screen="unusable" aria-pressed="false">Too quiet</button><button type="button" role="tab" data-screen="send" aria-pressed="false">Send</button><button type="button" role="tab" data-screen="results" aria-pressed="false">Results</button><button type="button" role="tab" data-screen="account" aria-pressed="false">Speech Patterns</button></div>
       <div class="screens">
           <div class="screen" data-screen="landing">
-            <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Landing Page states"><button type="button" data-src="images/build3-landing.png" aria-pressed="true">Code needed (removed)</button><button type="button" data-src="images/build3-landing-sign-in.png" aria-pressed="false">Sign in</button></div></div>
-            <a class="frame" style="--h:740" href="images/build3-landing.png" target="_blank" rel="noopener"><img src="images/build3-landing.png" alt="Landing Page" /></a>
-            <p class="caption">User sees this page first. The button leads to sign-in, with account creation below it. (Screenshots from Build 3; the demo version and code screen shown here were removed on 30 Nov.)</p>
+            <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Landing Page states"><button type="button" data-src="images/build4-landing.png" aria-pressed="true">Landing</button><button type="button" data-src="images/build4-sign-in.png" aria-pressed="false">Sign in</button></div></div>
+            <a class="frame" style="--h:740" href="images/build4-landing.png" target="_blank" rel="noopener"><img src="images/build4-landing.png" alt="Landing Page" /></a>
+            <p class="caption">User sees this page first. The button leads to sign-in, with Create Account below it. There is no demo version and no demo code: the only code is the personal sign-up code, entered on Create Account.</p>
           </div>
           <div class="screen" data-screen="record" hidden>
             <a class="frame" style="--h:360" href="images/build3-record-text.png" target="_blank" rel="noopener"><img src="images/build3-record-text.png" alt="Record Page" /></a>
@@ -207,9 +207,9 @@
             <p class="caption">After stopping, user chooses Send or Discard. Nothing is transcribed until Send. Discard gives a new prompt.</p>
           </div>
           <div class="screen" data-screen="results" hidden>
-            <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Results Page states"><button type="button" data-src="images/build3-results-no_baseline.png" aria-pressed="true">During baseline</button><button type="button" data-src="images/build3-results-baseline.png" aria-pressed="false">From the 11th</button></div></div>
+            <div class="toggle-row subtabs"><div class="toggle" role="group" aria-label="Results Page states"><button type="button" data-src="images/build3-results-no_baseline.png" aria-pressed="true">During baseline</button><button type="button" data-src="images/build4-results-design.png" aria-pressed="false">From the 11th</button></div></div>
             <a class="frame" style="--h:1000" href="images/build3-results-no_baseline.png" target="_blank" rel="noopener"><img src="images/build3-results-no_baseline.png" alt="Results Page" /></a>
-            <p class="caption">During the 10 baseline recordings, shows baseline progress, playback and the transcription, and no numbers. From the 11th, shows fillers, fillers per 100 words, prep time and filled share, with the baseline for that prompt type beside the last three, and marks fillers and silent pauses in the transcription.</p>
+            <p class="caption">During the 10 baseline recordings, shows baseline progress, playback and the transcription, and no numbers. From the 11th, in the Speech Patterns style: the recording's number, prompt, length and word count; its pace, filled share and pause length, each with a definition a click away; a "Compare to Average" tab that adds the user's all-time averages; playback; and the transcription with fillers and silent pauses marked. (The "From the 11th" image is the design mockup made in Claude, with sample data. The live page follows its layout; small details differ, such as the button reading "Record Next Response".)</p>
           </div>
           <div class="screen" data-screen="unusable" hidden>
             <a class="frame" style="--h:330" href="images/build3-too-quiet.png" target="_blank" rel="noopener"><img src="images/build3-too-quiet.png" alt="Too Quiet Page" /></a>
@@ -229,11 +229,11 @@
           <ul>
             <li>PostHog tracks the app and this page.</li>
             <li>Data is relayed through the app's own server so ad blockers don't drop events.</li>
-            <li>App events tracked: pageviews, clicks, account created, signed in, signed out, forced sign-out, recording started, stopped, prompt skipped, response sent, response discarded, recording unusable, analysis done, results shown, playback, mic blocked, transcription failed.</li>
+            <li>App events tracked: pageviews, clicks, account created, signed in, signed out, forced sign-out, recording started, stopped, prompt skipped, response sent, response discarded, recording unusable, analysis done, results shown, compare to average opened, result definition opened, playback, mic blocked, transcription failed.</li>
             <li>Session replay available. It leaves out the sign-up and sign-in forms, the account email, the list of recordings and the transcription.</li>
           </ul>
-          <a href="images/posthog-2.png" target="_blank" rel="noopener"><img class="analytics-shot" src="images/posthog-2.png" alt="PostHog session replay of a signed-in recording on soundsmarter-demo.onrender.com" /></a>
-          <p class="caption">A PostHog session replay from the live site, soundsmarter-demo.onrender.com (signed in, baseline recording 9 of 10).</p>
+          <a href="images/build4-posthog-replay.png" target="_blank" rel="noopener"><img class="analytics-shot" src="images/build4-posthog-replay.png" alt="PostHog session replays on soundsmarter-demo.onrender.com, showing the Speech Patterns page" /></a>
+          <p class="caption">PostHog session replays from the live site, soundsmarter-demo.onrender.com, Dec. 8 (signed in, baseline complete, Speech Patterns page; session IDs, location and device icons redacted). Build 3's replay: <a href="images/posthog-2.png" target="_blank" rel="noopener">baseline recording 9 of 10</a>.</p>
         </div>
       </details>
     </div>
@@ -243,7 +243,7 @@
     <!-- MIDDLE: PRD -->
     <div class="panel split" id="prd">
       <h2>Product Requirements Document</h2>
-      <p class="meta">Updated weekly</p>
+      <p class="meta">PRD v4 · Updated Dec. 8, 2026</p>
       <div class="scroll">
         <h3>Target Userbase</h3>
         <p>Speakers who want to develop awareness of their spontaneous speech patterns through metric analysis.</p>
@@ -259,10 +259,10 @@
           <li><strong>Record:</strong> 30 seconds minimum, 60 maximum. After stopping, the user chooses Send or Discard. Nothing is transcribed until Send.</li>
           <li><strong>Analyze:</strong> Nyra Labs CrisperWhisper 2 keeps every filler and times every word. A recording that is near-silent, clipped, under 15 words, implausibly fast or slow, or not in English is rejected: the recording is not stored and the user records the same prompt again.</li>
           <li><strong>Baseline:</strong> The first 10 recordings, two per prompt type. The user gets playback and the transcription. No numbers.</li>
-          <li><strong>Results:</strong> After the 10th recording the Speech Patterns page shows five averages, overall and by prompt type: pace, delay time per minute (silence and fillers), filled share (the share of delay time spent on um or uh rather than in silence), pause length and prep time. A chart shows each one's trend against the baseline, and a list holds the latest responses. From the 11th, the results page shows that recording's numbers with the baseline beside fillers per 100 words, prep time and filled share.</li>
+          <li><strong>Results:</strong> After the 10th recording the Speech Patterns page shows five averages, overall and by prompt type: pace, delay time per minute (silence and fillers), filled share (the share of delay time spent on um or uh rather than in silence), pause length and prep time. A chart shows each one's trend against the baseline, and a list holds the latest responses. From the 11th, the results page shows that recording's pace, filled share and pause length, each with its definition, and a "Compare to Average" tab that adds the same all-time averages.</li>
         </ol>
         <p>Every recording needs an account. The code-only demo version was removed on 30 Nov: its shared daily limit reset whenever the server restarted (<a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>, section 5).</p>
-        <p><strong>Success test:</strong> A signed-in user completes the 10 baseline recordings without help and sees the baseline table.</p>
+        <p><strong>Success test:</strong> A signed-in user completes the 10 baseline recordings without help and sees their baseline (the Account page table until Dec. 1, the Speech Patterns page since). Met in Build 4 by 8 testers (see Riskiest Assumption).</p>
 
         <h3>Scope</h3>
         <div class="indent">
@@ -292,7 +292,7 @@
           <div class="edge"></div>
           <div class="node ai"><strong>Nyra Labs CrisperWhisper 2</strong><span>Verbatim transcript, word timings, detected language</span></div>
           <div class="edge"></div>
-          <div class="node"><strong>App server</strong><span>Rejects unusable recordings; computes metrics (version 3)</span></div>
+          <div class="node"><strong>App server</strong><span>Rejects unusable recordings; computes metrics (version 4)</span></div>
           <div class="edge"></div>
           <div class="node"><strong>Supabase</strong><span>Sign-in, Postgres with row-level security, prompt images. Only the server writes recordings</span></div>
           <div class="edge"></div>
@@ -307,18 +307,18 @@
 
         <h3>Riskiest Assumption</h3>
         <p><strong>Baseline completion:</strong> That a speaker will record 10 responses before seeing a number. The baseline is kept free of feedback so later change can be measured against it. The cost is 5 to 10 minutes of speaking with only playback and a transcription in return.</p>
-        <p><strong>How this will be tested:</strong> Count the accounts that reach 10 recordings. Not yet tested.</p>
+        <p><strong>Tested in Build 4:</strong> 8 schoolmates outside the class, given a sign-up code and one instruction (create an account and record to your baseline), reached 10 recordings without coaching (counted in Supabase and confirmed in PostHog). So the assumption holds in the narrow sense: people will finish. But watching them showed the cost is real: recording 10 responses is a chore, and the prompts aren't engaging enough to make it feel worth doing. Testing also showed that numbers without definitions didn't help testers understand their speech patterns. <strong>What this changed:</strong> the Speech Patterns page now defines every metric, and the results page is streamlined around filled share, with pace and pause length beside it and the user's averages a click away. It also led me away from pursuing SoundSmarter as a real product beyond this class: fixing the screens doesn't fix how much effort the app asks for.</p>
         <p><strong>Carried from Build 2 (Accurate Detection):</strong> The new metrics were run on the four hand-counted recordings from Build 2. Three of the four showed zero sentence-end pauses, because the speech service drops the full stop when a filler follows. Sentence ends are now also read from the service's tidied text. Pause and filled-share numbers have not been checked against a hand count.</p>
 
         <h3>Unit Economics &amp; Analytics (Updated Weekly)</h3>
         <div class="grid-2">
           <div class="stat-box">
             <div class="stat-label">Cumulative Build Spend</div>
-            <div class="stat-value">$11.77. $10 Nyra prepaid ($0.51 used) and $1.77 OpenRouter for image generation. Supabase (free tier), Render, PostHog, Deepgram and ElevenLabs free.</div>
+            <div class="stat-value">$11.77. $10 Nyra prepaid ($1.51 used: wallet balance $8.49 on Dec. 8) and $1.77 OpenRouter for image generation. Supabase (free tier), Render, PostHog, Deepgram and ElevenLabs free.</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Claude (AI Coding Agent)</div>
-            <div class="stat-value">~130M tokens (Build 1: ~9.6M · Build 2: ~30.5M · Build 3: ~90M), mostly re-reading project context; ~980K tokens written</div>
+            <div class="stat-value">~204M tokens (Build 1: ~9.6M · Build 2: ~30.5M · Build 3: ~90M · Build 4: ~74M), mostly re-reading project context; ~1.46M tokens written. Counted from pi's session logs for this project.</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Est. Cost Per User Run</div>
@@ -326,7 +326,7 @@
           </div>
           <div class="stat-box">
             <div class="stat-label">User Evidence</div>
-            <div class="stat-value">Owner only so far: about 15 recordings. No outside testers yet. Pod tests the live app on Nov. 24.</div>
+            <div class="stat-value">8 testers outside class reached the baseline without coaching (Build 4; counted in Supabase, confirmed in PostHog), on top of the owner's own recordings.</div>
           </div>
         </div>
       </div>
@@ -337,7 +337,7 @@
     <!-- RIGHT: build log (Research Impetus dock hidden). Active build open by default; upcoming builds greyed, not clickable -->
     <div class="panel split" id="build-log">
       <h2>Build Log</h2>
-      <p class="meta">As of Nov. 23, 2026</p>
+      <p class="meta">As of Dec. 8, 2026</p>
       <div class="scroll">
       <details class="build">
         <summary>Build 1: Nov. 9, 2026 – First Working Prototype</summary>
@@ -361,7 +361,7 @@
         </ul>
         </div>
       </details>
-      <details class="build current" open>
+      <details class="build">
         <summary>Build 3: Nov. 23, 2026 – Accounts, Stored Recordings and a Personal Baseline</summary>
         <div class="body">
           <ul>
@@ -373,7 +373,22 @@
         </ul>
         </div>
       </details>
-      <div class="build upcoming">Build 4: Upcoming</div>
+      <details class="build current" open>
+        <summary>Build 4: Nov. 30, 2026 (submitted Dec. 8) – User Testing: Sign-up and Metrics People Can Read</summary>
+        <div class="body">
+          <ul>
+          <li><strong>Track:</strong> B, user experience.</li>
+          <li><strong>The test:</strong> 8 schoolmates outside the class. Each got a sign-up code and one instruction: create an account and record to your baseline (10 recordings). No coaching after that. All 8 reached the baseline (counted in Supabase and confirmed in PostHog). PostHog recorded the sessions, and I watched the replays afterwards.</li>
+          <li><strong>Where they struggled:</strong> (1) Creating an account: the first testers, on Nov. 22, thought the sign-up code was their password, because the landing button led to a demo version that asked for a code before they ever saw the account form. (2) The Account page: a table of five metrics with no definitions, which didn't help them understand their speech patterns. (3) The results page: the same problem.</li>
+          <li><strong>What shipped (before → after):</strong> (1) The landing button leads to sign-in and Create Account, and the demo moved to a smaller button, in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/16" target="_blank" rel="noopener">PR #16</a> (Nov. 23). The demo and its codes were then removed in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/17" target="_blank" rel="noopener">PR #17</a> (Nov. 30, logged as the Build 3 resubmission), so the sign-up code is now the only code. Before: <a href="images/build3-landing.png" target="_blank" rel="noopener">landing</a>; after: <a href="images/build4-landing.png" target="_blank" rel="noopener">landing</a>, <a href="images/build4-sign-in.png" target="_blank" rel="noopener">sign in</a>. (2) The Speech Patterns page replaces the Account page, in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/18" target="_blank" rel="noopener">PR #18</a> (Dec. 1): five averages, each with a definition, overall and by prompt type; a trend chart against the baseline; the latest responses. Before: <a href="images/build3-account-with-baseline.png" target="_blank" rel="noopener">Account page</a>; after: <a href="images/build4-speech-patterns.png" target="_blank" rel="noopener">overall</a>, <a href="images/build4-speech-patterns-by-type.png" target="_blank" rel="noopener">by prompt type</a>. (3) The results page in the Speech Patterns style, in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/19" target="_blank" rel="noopener">PR #19</a> (Dec. 8): pace, filled share (the flagship) and pause length for the recording, each with its definition; a "Compare to Average" tab with the same all-time averages as Speech Patterns; the filler-count box and baseline boxes removed. Before: <a href="images/build3-results-baseline.png" target="_blank" rel="noopener">results</a>; after: <a href="images/build4-results-design.png" target="_blank" rel="noopener">design mockup</a>. Two new PostHog events show whether people open the averages and definitions. A fresh-pi review of PR #19 found 9 problems and 6 were fixed, the main one a saved recording that could be reported as not saved. 78 unit tests (<code>uv run pytest</code>, Dec. 8). <strong>Did not ship:</strong> the 15-recording accuracy test; account deletion (moved to Build 5); password reset, email confirmation and the consent wording.</li>
+          <li><strong>What testing changed:</strong> my picture of the user's flow. Ten recordings before any number is a chore, and the prompts aren't engaging enough to carry people through it. The confusion was fixable on screen; the effort the app asks for is not. This led me away from pursuing SoundSmarter as a real product.</li>
+          <li><strong>What broke:</strong> The Speech Patterns page is slow to load, because every older recording is recalculated on each visit. This is temporary, and the fix is planned.</li>
+          <li><strong>Things learned with AI:</strong> Watching session replays shows what testers actually did, which is not always what they say. Designing a screen in Claude first and handing the coding agent a precise spec got it built in one pass, with the decisions written down before the code. A second agent with no memory of the work still catches real bugs: this time a saved recording that could be reported as not saved, and a test that looked stronger than it was because its fake database never added the new recording.</li>
+          <li><strong>What's next:</strong> Build 5: the two-minute demo video, a rollback check, account deletion, and the Build 5 log.</li>
+          <li><strong>Cost & time this week:</strong> No new purchases; $1.00 of Nyra drawn from the prepaid wallet (balance $9.49 after Build 3, $8.49 on Dec. 8), mostly the testers' recordings. Claude: ~74M tokens, ~484K written (pi session logs for this project, from the Build 3 count on Nov. 23 to Dec. 8) · 7 hours</li>
+        </ul>
+        </div>
+      </details>
       <div class="build upcoming">Build 5: Upcoming</div>
 
       </div>
