@@ -394,3 +394,33 @@ def test_results_baseline_carries_filled_share_by_time(fake):
     body = post_recording(TestClient(server.app)).json()
     assert body["baseline"]["filled_share_delay"] == 0.2 and "filled_share_count" not in body["baseline"]
     assert 0 <= body["filled_share_delay"] <= 1  # this recording's own number, the one the box shows
+
+
+def test_results_carry_the_title_row_and_no_averages_during_baseline(fake):
+    """Decision 31: '#N' and the prompt for the title row; no averages until the baseline is complete."""
+    fake.recordings = [stored(n) for n in range(9)]
+    body = post_recording(TestClient(server.app)).json()
+    assert (body["n"], body["prompt"], body["averages"]) == (9, "Describe a kitchen.", None)
+
+
+def test_results_carry_the_same_averages_as_speech_patterns(fake):
+    """'Compare to Average' shows the all-time averages the Speech Patterns page shows."""
+    fake.recordings = [stored(n, metrics={"speaking_rate_wpm": 100 + n, "pause_length_s": 0.5,
+                                          "filled_share_delay": 0.1 * (n % 2)}) for n in range(11)]
+    c, auth = TestClient(server.app), {"Authorization": "Bearer user-token"}
+    body = post_recording(c).json()
+    assert body["averages"] == c.get("/api/patterns", headers=auth).json()["averages"]["all"]
+    assert body["averages"]["speaking_rate_wpm"] == 105.0 and body["n"] == 11
+
+
+def test_an_image_prompt_is_named_by_its_pictures_on_the_results(fake):
+    fake.prompts = [IMAGE_PROMPT]
+    body = TestClient(server.app).post("/transcribe", content=b"audio", headers={
+        "Authorization": "Bearer user-token", "X-Prompt-Id": "arg-i-01", "Content-Type": "audio/webm"}).json()
+    assert body["prompt"] == "Cat / Dog"
+
+
+def test_results_carry_todays_count_so_the_button_can_grey_out_at_the_limit(fake):
+    fake.sent_today = 19  # the fake counts what is already stored; the real count includes this recording
+    body = post_recording(TestClient(server.app)).json()
+    assert (body["today"], body["daily_cap"]) == (19, server.records.DAILY_CAP)

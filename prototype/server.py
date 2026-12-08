@@ -445,6 +445,24 @@ async def transcribe_and_store(request: Request, token: str, user: dict):
     except HTTPException:
         log.warning("Recording saved, but its 'sent' event was not (user %s, prompt %s)", user["id"], prompt["id"])
     recs = await supa_call(current_recordings(token, "family,mode"))
+    pats = records.patterns(recs)
     return {**shown, "saved": True, "recordings": len(recs), "baseline_size": records.BASELINE_SIZE,
-            # from the 11th recording on: the user's own baseline for this family
-            "baseline": records.baseline_for(recs, prompt["family"])}
+            # from the 11th recording on: the user's own baseline for this family (no longer shown, decision 31)
+            "baseline": records.baseline_for(recs, prompt["family"]),
+            # results page title row and "Compare to Average" (decision 31): this recording's number,
+            # its prompt as the Speech Patterns list names it, and the same all-time averages
+            "n": len(recs), "prompt": await supa_call(prompt_label(token, prompt)),
+            "averages": pats["averages"]["all"] if pats["ready"] else None,
+            # the record button greys out at the daily limit (decision 31)
+            "today": await supa_call(today_count(token)), "daily_cap": records.DAILY_CAP}
+
+
+async def prompt_label(token: str, prompt: dict) -> str:
+    """A prompt's text, or for an image prompt its picture's name (a pair as "Book / Television")."""
+    if prompt.get("text"):
+        return prompt["text"]
+    if not prompt.get("stimulus_id"):
+        return "Picture"
+    found = await supa.select(token, "stimuli", {"select": "title", "id": f"eq.{prompt['stimulus_id']}"})
+    title = " / ".join(part.strip() for part in ((found[0].get("title") or "") if found else "").split("|"))
+    return title or "Picture"
