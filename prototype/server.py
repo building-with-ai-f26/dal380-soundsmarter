@@ -371,9 +371,8 @@ async def my_patterns(request: Request):
     recs = await supa_call(current_recordings(token, "created_at,prompt_id,family,mode"))
     prompts = await supa_call(supa.select(token, "prompts", {"select": "id,text,stimulus_id"}))
     stimuli = await supa_call(supa.select(token, "stimuli", {"select": "id,title"}))
-    # An image prompt has no text of its own: list it by its picture's name, a pair as "Book / Television".
-    title = {s["id"]: " / ".join(part.strip() for part in (s["title"] or "").split("|")) for s in stimuli}
-    text = {p["id"]: p["text"] or title.get(p.get("stimulus_id")) or "Picture" for p in prompts}
+    titles = {s["id"]: s.get("title") for s in stimuli}
+    text = {p["id"]: prompt_name(p, titles) for p in prompts}
     out = records.patterns(recs)
     out["recordings"] = [{
         "n": i + 1, "prompt": text.get(r["prompt_id"], ""),
@@ -445,24 +444,32 @@ async def transcribe_and_store(request: Request, token: str, user: dict):
     except HTTPException:
         log.warning("Recording saved, but its 'sent' event was not (user %s, prompt %s)", user["id"], prompt["id"])
     recs = await supa_call(current_recordings(token, "family,mode"))
-    pats = records.patterns(recs)
-    return {**shown, "saved": True, "recordings": len(recs), "baseline_size": records.BASELINE_SIZE,
-            # from the 11th recording on: the user's own baseline for this family (no longer shown, decision 31)
-            "baseline": records.baseline_for(recs, prompt["family"]),
-            # results page title row and "Compare to Average" (decision 31): this recording's number,
-            # its prompt as the Speech Patterns list names it, and the same all-time averages
-            "n": len(recs), "prompt": await supa_call(prompt_label(token, prompt)),
-            "averages": pats["averages"]["all"] if pats["ready"] else None,
-            # the record button greys out at the daily limit (decision 31)
-            "today": await supa_call(today_count(token)), "daily_cap": records.DAILY_CAP}
+    out = {**shown, "saved": True, "recordings": len(recs), "baseline_size": records.BASELINE_SIZE,
+           # from the 11th recording on: the user's own baseline for this family (no longer shown, decision 31)
+           "baseline": records.baseline_for(recs, prompt["family"]),
+           # results page title row and "Compare to Average" (decision 31): this recording's number
+           # and the same all-time averages as Speech Patterns
+           "n": len(recs),
+           "averages": records.averages(recs) if len(recs) >= records.BASELINE_SIZE else None,
+           "prompt": "", "today": None, "daily_cap": records.DAILY_CAP}
+    # The recording is saved by now: if a lookup below fails, the results still come back
+    # (no prompt name; the button is not greyed out) rather than an error that says it wasn't saved.
+    try:
+        titles = {}
+        if not prompt.get("text") and prompt.get("stimulus_id"):
+            found = await supa.select(token, "stimuli", {"select": "id,title", "id": f"eq.{prompt['stimulus_id']}"})
+            titles = {s["id"]: s.get("title") for s in found}
+        out["prompt"] = prompt_name(prompt, titles)
+        out["today"] = await today_count(token)
+    except Exception:
+        log.warning("Recording saved, but a results lookup failed (user %s, prompt %s)", user["id"], prompt["id"])
+    return out
 
 
-async def prompt_label(token: str, prompt: dict) -> str:
-    """A prompt's text, or for an image prompt its picture's name (a pair as "Book / Television")."""
+def prompt_name(prompt: dict, titles: dict) -> str:
+    """How a prompt is named on Speech Patterns and the results page: its text, or for an image
+    prompt its picture's name, a pair as "Book / Television". titles: stimulus id -> title."""
     if prompt.get("text"):
         return prompt["text"]
-    if not prompt.get("stimulus_id"):
-        return "Picture"
-    found = await supa.select(token, "stimuli", {"select": "title", "id": f"eq.{prompt['stimulus_id']}"})
-    title = " / ".join(part.strip() for part in ((found[0].get("title") or "") if found else "").split("|"))
+    title = " / ".join(part.strip() for part in (titles.get(prompt.get("stimulus_id")) or "").split("|"))
     return title or "Picture"

@@ -1017,7 +1017,11 @@ function fillResultStats() {
     if (comparing) stat.append(el("span", "stat-avg", "Average " + shown(m.fmt, (result.averages || {})[m.key])));
     const label = el("button", "stat-label", m.label);
     label.setAttribute("aria-expanded", resultDef === m.key);
-    label.onclick = () => { resultDef = resultDef === m.key ? null : m.key; fillResultStats(); };
+    label.onclick = () => {
+      resultDef = resultDef === m.key ? null : m.key;
+      if (resultDef) track("result_definition_opened", { metric: m.key });
+      fillResultStats();
+    };
     stat.append(label);
     return stat;
   }));
@@ -1029,7 +1033,7 @@ function fillResultStats() {
   $("res-def").classList.toggle("hidden", !open);
   $("res-compare").setAttribute("aria-expanded", comparing);
 }
-$("res-compare").onclick = () => { comparing = !comparing; fillResultStats(); };
+$("res-compare").onclick = () => { comparing = !comparing; if (comparing) track("compare_to_average_opened"); fillResultStats(); };
 
 function fillResults(data, inBaseline) {
   // Baseline (signed-in, first 10): playback and plain transcript only, no numbers or highlights
@@ -1051,7 +1055,7 @@ function fillResults(data, inBaseline) {
   }
   $("word-count").textContent = "Transcription";
   // At the daily limit the record button is greyed out, as on Speech Patterns (owner, 2026-12-08)
-  const capped = data.today >= data.daily_cap;
+  const capped = data.today != null && data.today >= data.daily_cap;  // unknown count: not greyed out
   for (const id of ["next", "res-next"]) {
     $(id).disabled = capped;
     $(id).textContent = capped ? `Daily limit reached (${data.daily_cap})` : "Record Next Response";

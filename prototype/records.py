@@ -166,6 +166,11 @@ def trend(recordings: list[dict], metric: str) -> dict:
     return {"baseline": base, "points": points}
 
 
+def averages(recordings: list[dict]) -> dict:
+    """The all-time average of each Speech Patterns metric: what the page's row and the results' "Compare to Average" show."""
+    return {m: _average(recordings, m)[0] for m in PATTERN_METRICS}
+
+
 def patterns(recordings: list[dict]) -> dict:
     """The Speech Patterns page's averages and trends. Just {"ready": False} until the baseline is complete.
 
@@ -182,7 +187,7 @@ def patterns(recordings: list[dict]) -> dict:
     scopes = {"all": numbered, **{f: [r for r in numbered if r["family"] == f] for f in FAMILIES}}
     return {
         "ready": True,
-        "averages": {scope: {m: _average(rs, m)[0] for m in PATTERN_METRICS} for scope, rs in scopes.items()},
+        "averages": {scope: averages(rs) for scope, rs in scopes.items()},
         "trends": {scope: {"recordings": [{"n": r["n"], "baseline": r["baseline"]} for r in rs],
                            "metrics": {m: trend(rs, m) for m in PATTERN_METRICS}}
                    for scope, rs in scopes.items()},
