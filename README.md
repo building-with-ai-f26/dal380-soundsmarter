@@ -5,7 +5,8 @@
 - **Builder:** Duncan Lindsay (`@duncanlindsay`), Pod 10, NYU Stern "Building with AI", Fall 2026
 - **Product Page (PRD and build log):** https://building-with-ai-f26.github.io/dal380-soundsmarter/
 - **Live app:** https://soundsmarter-demo.onrender.com/ (needs an account made with a personal sign-up code; the first load can take about 30 seconds)
-- **Status:** Build 4, due Nov. 30, submitted Dec. 8, 2026
+- **Status:** Build 5, due Dec. 7, submitted Dec. 10, 2026
+- **Video (90 s, animated ad):** https://drive.google.com/file/d/10zHNgn2Mx5R4JqP1kaNH4R3cDajAKF0o/view
 
 <img src="docs/images/build4-results-design.png" alt="The SoundSmarter results page design: pace, filled share and pause length for one recording, a Compare to Average tab, playback, then the transcription with silent pauses marked" width="480" align="right">
 

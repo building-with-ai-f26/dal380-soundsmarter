@@ -154,7 +154,9 @@
       .panel, .panel.split, .panel.split .scroll, .dock { overflow: visible; padding: 28px 0 0; display: block; border: 0; }
       .divider { height: 6px; margin: 28px 0 0; background: linear-gradient(90deg, var(--yellow) 0 50%, var(--blue) 50% 100%); }
     }
-  </style>
+    .video { margin: 18px 0 22px; }
+  .video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--ink, #222); }
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -182,13 +184,18 @@
     <!-- LEFT: product showcase -->
     <div class="panel" id="live-demo">
       <h2>Product Showcase</h2>
-      <p class="status"><strong>Current Status:</strong> Build 4 live hosted by Render (merged in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/16" target="_blank" rel="noopener">PR #16</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/17" target="_blank" rel="noopener">PR #17</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/18" target="_blank" rel="noopener">PR #18</a> and <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/19" target="_blank" rel="noopener">PR #19</a>)</p>
+      <p class="status"><strong>Current Status:</strong> Build 5 live hosted by Render (merged in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/16" target="_blank" rel="noopener">PR #16</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/17" target="_blank" rel="noopener">PR #17</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/18" target="_blank" rel="noopener">PR #18</a>, <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/19" target="_blank" rel="noopener">PR #19</a> and <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/21" target="_blank" rel="noopener">PR #21</a>)</p>
       <div class="demo-row">
         <a class="btn" href="https://soundsmarter-demo.onrender.com/" target="_blank" rel="noopener" onclick="window.posthog && posthog.capture('clicked_try_product')">Demo the Product →</a>
         <ul class="demo-notes">
           <li>Account: needs a personal sign-up code</li>
           <li>First load may take ~30 seconds</li>
         </ul>
+      </div>
+
+      <div class="video">
+        <iframe src="https://drive.google.com/file/d/10zHNgn2Mx5R4JqP1kaNH4R3cDajAKF0o/preview" title="SoundSmarter video (animated ad)" allow="autoplay" allowfullscreen></iframe>
+        <p class="caption">Video (90 seconds): an animated ad for SoundSmarter, made with Claude under my direction. It shows the idea, not a full run of the live app; the screens below and the Build 4 evidence show the app and its analytics. <a href="https://drive.google.com/file/d/10zHNgn2Mx5R4JqP1kaNH4R3cDajAKF0o/view" target="_blank" rel="noopener">Open it on Google Drive</a> if it doesn't play here.</p>
       </div>
 
       <div class="toggle tabs" role="tablist"><button type="button" role="tab" data-screen="landing" aria-pressed="true">Landing</button><button type="button" role="tab" data-screen="record" aria-pressed="false">Record</button><button type="button" role="tab" data-screen="unusable" aria-pressed="false">Too quiet</button><button type="button" role="tab" data-screen="send" aria-pressed="false">Send</button><button type="button" role="tab" data-screen="results" aria-pressed="false">Results</button><button type="button" role="tab" data-screen="account" aria-pressed="false">Speech Patterns</button></div>
@@ -243,7 +250,7 @@
     <!-- MIDDLE: PRD -->
     <div class="panel split" id="prd">
       <h2>Product Requirements Document</h2>
-      <p class="meta">PRD v4 · Updated Dec. 8, 2026</p>
+      <p class="meta">Final PRD · Updated Dec. 10, 2026</p>
       <div class="scroll">
         <h3>Target Userbase</h3>
         <p>Speakers who want to develop awareness of their spontaneous speech patterns through metric analysis.</p>
@@ -318,7 +325,7 @@
           </div>
           <div class="stat-box">
             <div class="stat-label">Claude (AI Coding Agent)</div>
-            <div class="stat-value">~204M tokens (Build 1: ~9.6M · Build 2: ~30.5M · Build 3: ~90M · Build 4: ~74M), mostly re-reading project context; ~1.46M tokens written. Counted from pi's session logs for this project.</div>
+            <div class="stat-value">~228M tokens (Build 1: ~9.6M · Build 2: ~30.5M · Build 3: ~90M · Build 4: ~74M · Build 5: ~24M), mostly re-reading project context; ~1.54M tokens written. Counted from pi's session logs for this project.</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Est. Cost Per User Run</div>
@@ -337,7 +344,7 @@
     <!-- RIGHT: build log (Research Impetus dock hidden). Active build open by default; upcoming builds greyed, not clickable -->
     <div class="panel split" id="build-log">
       <h2>Build Log</h2>
-      <p class="meta">As of Dec. 8, 2026</p>
+      <p class="meta">As of Dec. 10, 2026</p>
       <div class="scroll">
       <details class="build">
         <summary>Build 1: Nov. 9, 2026 – First Working Prototype</summary>
@@ -373,7 +380,7 @@
         </ul>
         </div>
       </details>
-      <details class="build current" open>
+      <details class="build">
         <summary>Build 4: Nov. 30, 2026 (submitted Dec. 8) – User Testing: Sign-up and Metrics People Can Read</summary>
         <div class="body">
           <ul>
@@ -389,7 +396,24 @@
         </ul>
         </div>
       </details>
-      <div class="build upcoming">Build 5: Upcoming</div>
+      <details class="build current" open>
+        <summary>Build 5: Dec. 7, 2026 (submitted Dec. 10) – Deploy, Rollback, Speed and Video</summary>
+        <div class="body">
+          <ul>
+          <li><strong>What shipped:</strong> A 90-second animated ad at the top of this page (made with Claude under my direction; an ad, not a walkthrough of the live app). The live app has been on Render since Nov. 9 and deploys from <code>main</code> through a GitHub workflow that runs the tests first. Build 5 checked the rest: rollback, logs, secrets and spending.</li>
+          <li><strong>Faster prompts:</strong> after "Record Next Response" the server makes 5 to 8 database calls in a row, and it opened a new encrypted connection for each one. It now keeps one connection open and reuses it for reads, in <a href="https://github.com/building-with-ai-f26/dal380-soundsmarter/pull/21" target="_blank" rel="noopener">PR #21</a>. Writes, such as saving a paid recording, still open their own and are never retried. The prompt request went from about 2.8 seconds to about 0.6 seconds (owner's timing in the browser's Network tab, before and after the deploy). A fresh-pi review found 14 problems, none a way for users' data to mix; 10 were fixed. 86 unit tests.</li>
+          <li><strong>Rollback (Dec. 8):</strong> rolled the live app back to PR #18 and then forward to the latest version. Back: live about 33 seconds after the go; forward: about 49 seconds. Measured by checking the live site every 3 seconds for which results page it served; Render's own events agree (started 12:07, live 12:08; started 12:08, live 12:09). <a href="images/build5-render-rollback.png" target="_blank" rel="noopener">Render events</a>. No database change was involved: a rollback swaps the code, not the data.</li>
+          <li><strong>Logs:</strong> build and runtime logs are in Render's Logs and Events tabs. <a href="images/build5-render-logs.png" target="_blank" rel="noopener">Runtime logs</a>, visitor addresses redacted.</li>
+          <li><strong>Secrets:</strong> no keys in the app's page or this page; the only key-like string in the git history is the placeholder in <code>.env.example</code>; no <code>.env</code> file was ever committed. The PostHog key in the page is public by design (it can only send events). Checked Dec. 8 by searching the code and the full git history for key patterns.</li>
+          <li><strong>Spending cap:</strong> Nyra is the only paid service, and its wallet is prepaid, so spending stops at the balance ($8.49 on Dec. 8). Render, Supabase and PostHog are on free tiers.</li>
+          <li><strong>Did not ship:</strong> account deletion and password reset; the rest of the slow-loading work (rewriting older recordings' stored numbers, smaller prompt images).</li>
+          <li><strong>Things learned with AI:</strong> Handshakes: every new secure connection costs a setup step, and on a small free server that adds up; reusing one connection keeps the encryption and skips the setup, which took the prompt wait from about 2.8 to 0.6 seconds. Rollbacks: Render can put an earlier build back live in under a minute, but a rollback swaps code, not data, and it turns auto-deploy off.</li>
+          <li><strong>What broke:</strong> Render turns its auto-deploy setting off after a rollback. Deploys here come from the GitHub workflow's deploy hook, which kept working: PR #21 deployed through it after the rollback.</li>
+          <li><strong>What's next:</strong> the sponsor memo (Dec. 14). SoundSmarter will not be pursued as a product beyond the class (see Build 4).</li>
+          <li><strong>Cost & time this week:</strong> No new spend. Claude: ~24M tokens, ~80K written (pi session logs for this project, from the Build 4 count on Dec. 8 to Dec. 10) · 2 hours</li>
+        </ul>
+        </div>
+      </details>
 
       </div>
       <div class="dock" id="research" hidden>
