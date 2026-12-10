@@ -15,7 +15,9 @@ Settings (repo-root .env locally = the DEV project; Render = the PROD project):
   SUPABASE_SECRET_KEY                     (server only; bypasses RLS; never in the browser or git)
 """
 
+import asyncio
 import os
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
 
@@ -33,6 +35,8 @@ class Supa:
         self.key = key or ""
         self.secret = secret or ""  # server-only key for writes
         self.transport = transport  # tests pass a fake one; None = real network
+        self._http = None           # one shared connection pool, made on first use
+        self._http_loop = None
 
     @classmethod
     def from_env(cls):
@@ -56,12 +60,33 @@ class Supa:
     async def _call(self, method, path, token=None, **kw) -> httpx.Response:
         if not self.configured:
             raise SupaError(503, "Accounts are not set up on this server.")
+        # Who the call is for (the user's token, or the server's secret key) travels in the
+        # headers of each request, never on the shared client, so users can't mix.
         headers = {**self._headers(token), **kw.pop("headers", {})}
-        async with httpx.AsyncClient(timeout=20, transport=self.transport) as c:
-            try:
-                return await c.request(method, self.url + path, headers=headers, **kw)
-            except httpx.HTTPError:
-                raise SupaError(502, "Could not reach the account service.")
+        try:
+            return await self._client().request(method, self.url + path, headers=headers, **kw)
+        except httpx.HTTPError:
+            raise SupaError(502, "Could not reach the account service.")
+
+    def _client(self) -> httpx.AsyncClient:
+        """The shared client. It keeps encrypted connections to Supabase open and reuses them,
+        so each call no longer pays for a new connection and handshake.
+
+        It stores no cookies: a cookie from one user's reply must never go out with another
+        user's request. A new client is made if the event loop changes (tests run several).
+        """
+        loop = asyncio.get_running_loop()
+        if self._http is None or self._http_loop is not loop:
+            self._http = httpx.AsyncClient(timeout=20, transport=self.transport,
+                                           cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[])))
+            self._http_loop = loop
+        return self._http
+
+    async def aclose(self) -> None:
+        """Close the shared connections (when the server shuts down)."""
+        if self._http is not None:
+            await self._http.aclose()
+            self._http = None
 
     # ---------------- auth ----------------
 
