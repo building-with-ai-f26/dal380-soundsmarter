@@ -30,7 +30,7 @@ All commands run from the `prototype/` folder (`cd prototype`). Needs `NYRA_API_
   - `records.py`: rules for signed-in users (which prompt next, sessions, daily cap)
   - `db/`: database migrations, the seed built from the prompt CSVs (`make_seed.py`), and the two access checks (`check_direct_write.py`, `check_cross_account.py`)
   - `analytics_proxy.py`: relays PostHog events so ad blockers don't drop them
-  - `tests/`: unit tests for `analytics_proxy`, `fillers`, `metrics`, `records`, the signed-in flow and the security fixes (`uv run pytest`)
+  - `tests/`: unit tests for `analytics_proxy`, `fillers`, `metrics`, `records`, the signed-in flow, the security fixes and the shared Supabase connection (`uv run pytest`)
 - `docs/index.html`: Product Page (PRD + build log), served by GitHub Pages
 - `HANDOFF.md`: product source of truth. Read before building
 - `README.md`: front page of the GitHub repo, for human visitors

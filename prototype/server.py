@@ -16,6 +16,7 @@ import asyncio
 import logging
 import os
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -55,7 +56,13 @@ METRICS_VERSION = 4
 WORD_LIST_VERSION = wordlist.VERSION  # bump (in wordlist.py) when the counted word list changes
 
 # No auto-generated API pages (/docs, /redoc, /openapi.json): they list every route to anyone.
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(app):
+    yield
+    await supa.aclose()  # close the shared Supabase connections on shutdown
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.include_router(analytics_router)  # /ingest/... -> PostHog (gets past ad blockers)
 supa = Supa.from_env()
 # One transcription at a time per account: a second recording sent meanwhile waits its

@@ -15,9 +15,24 @@ Settings (repo-root .env locally = the DEV project; Render = the PROD project):
   SUPABASE_SECRET_KEY                     (server only; bypasses RLS; never in the browser or git)
 """
 
+import asyncio
+import logging
 import os
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
+
+log = logging.getLogger("soundsmarter")
+
+# Reads that are safe to send twice: retried once if a kept-open connection turns out to be closed
+SAFE_METHODS = ("GET", "HEAD")
+# How long an idle connection is kept for reuse (httpx's default is 5 s, shorter than most gaps between clicks)
+KEEPALIVE_S = 30
+
+
+def no_cookies() -> CookieJar:
+    """A cookie jar that keeps nothing, so no reply can set state for later requests."""
+    return CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
 
 
 class SupaError(Exception):
@@ -33,6 +48,8 @@ class Supa:
         self.key = key or ""
         self.secret = secret or ""  # server-only key for writes
         self.transport = transport  # tests pass a fake one; None = real network
+        self._http = None           # one shared connection pool, made on first use
+        self._http_loop = None
 
     @classmethod
     def from_env(cls):
@@ -56,12 +73,52 @@ class Supa:
     async def _call(self, method, path, token=None, **kw) -> httpx.Response:
         if not self.configured:
             raise SupaError(503, "Accounts are not set up on this server.")
+        # Who the call is for (the user's token, or the server's secret key) travels in the
+        # headers of each request, never on the shared client, so users can't mix.
         headers = {**self._headers(token), **kw.pop("headers", {})}
-        async with httpx.AsyncClient(timeout=20, transport=self.transport) as c:
+        if method not in SAFE_METHODS:
+            # Writes (a paid recording's save, sign-in, sign-up) keep a fresh connection each time, as
+            # before: a kept-open connection that Supabase has just closed would fail the write, and
+            # retrying a write could save it twice.
             try:
-                return await c.request(method, self.url + path, headers=headers, **kw)
-            except httpx.HTTPError:
+                async with httpx.AsyncClient(timeout=20, transport=self.transport, cookies=no_cookies()) as c:
+                    return await c.request(method, self.url + path, headers=headers, **kw)
+            except httpx.HTTPError as e:
+                log.warning("Supabase %s %s failed: %s", method, path.split("?")[0], type(e).__name__)
                 raise SupaError(502, "Could not reach the account service.")
+        for attempt in (1, 2):
+            try:
+                return await self._client().request(method, self.url + path, headers=headers, **kw)
+            except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError, httpx.ConnectError) as e:
+                # most likely a kept-open connection Supabase had closed: try once more on a new one
+                log.warning("Supabase %s %s failed (attempt %d): %s", method, path.split("?")[0], attempt, type(e).__name__)
+                if attempt == 2:
+                    raise SupaError(502, "Could not reach the account service.")
+            except httpx.HTTPError as e:
+                log.warning("Supabase %s %s failed: %s", method, path.split("?")[0], type(e).__name__)
+                raise SupaError(502, "Could not reach the account service.")
+
+    def _client(self) -> httpx.AsyncClient:
+        """The shared client. It keeps encrypted connections to Supabase open and reuses them,
+        so each call no longer pays for a new connection and handshake.
+
+        It stores no cookies: a cookie from one user's reply must never go out with another
+        user's request. A new client is made if the event loop changes (tests run several).
+        """
+        loop = asyncio.get_running_loop()
+        if self._http is None or self._http_loop is not loop:
+            # (A client from an earlier, finished loop is dropped; that only happens in tests.)
+            self._http = httpx.AsyncClient(timeout=20, transport=self.transport, cookies=no_cookies(),
+                                           limits=httpx.Limits(keepalive_expiry=KEEPALIVE_S))
+            self._http_loop = loop
+        return self._http
+
+    async def aclose(self) -> None:
+        """Close the shared connections (when the server shuts down)."""
+        if self._http is not None:
+            await self._http.aclose()
+            self._http = None
+            self._http_loop = None
 
     # ---------------- auth ----------------
 
