@@ -8,7 +8,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from supa import Supa  # noqa: E402
+from supa import Supa, SupaError  # noqa: E402
 
 
 def make(handler):
@@ -32,8 +32,9 @@ def test_one_client_is_reused_across_calls():
     assert first is second
 
 
-def test_each_request_carries_its_own_users_token():
-    """Two users at once on the shared client: each call goes out as its own user."""
+def test_each_call_builds_its_own_users_headers():
+    """Two users' calls at once: each request carries its own token. (MockTransport skips the real
+    pool; the pool itself keeps nothing between requests: HTTP/1.1, no cookies, no default headers.)"""
     s, seen = make(lambda r: httpx.Response(200, json=[]))
 
     async def go():
@@ -62,3 +63,51 @@ def test_closing_the_client():
         await s.aclose()
         return s._http
     assert asyncio.run(go()) is None
+
+
+def test_a_read_on_a_closed_connection_is_tried_once_more():
+    tries = []
+
+    def handler(r):
+        tries.append(1)
+        if len(tries) == 1:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return httpx.Response(200, json=[{"id": 1}])
+    s, _ = make(handler)
+    assert asyncio.run(s.select("token-a", "prompts", {})) == [{"id": 1}] and len(tries) == 2
+
+
+def test_a_write_is_never_sent_twice():
+    """A failed write (e.g. saving a paid recording) is reported, not retried: a retry could save it twice."""
+    tries = []
+
+    def handler(r):
+        tries.append(1)
+        raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+    s, _ = make(handler)
+
+    async def go():
+        try:
+            await s.insert_as_server("recordings", {"user_id": "u1"})
+        except SupaError as e:
+            return e.status
+    assert asyncio.run(go()) == 502 and len(tries) == 1
+
+
+def test_writes_do_not_use_the_shared_client():
+    s, _ = make(lambda r: httpx.Response(201, json=[]))
+    asyncio.run(s.insert_as_server("prompt_events", {"user_id": "u1"}))
+    assert s._http is None
+
+
+def test_the_server_closes_the_shared_client_when_it_shuts_down(monkeypatch):
+    from fastapi.testclient import TestClient
+    import server
+    s, _ = make(lambda r: httpx.Response(200, json=[]))
+    monkeypatch.setattr(server, "supa", s)
+    with TestClient(server.app) as c:
+        c.get("/")
+        c.portal.call(s.select, "token-a", "prompts", {})
+        client = s._http
+        assert client is not None and not client.is_closed
+    assert client.is_closed and s._http is None
