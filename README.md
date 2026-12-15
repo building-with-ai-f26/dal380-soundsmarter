@@ -54,5 +54,5 @@ Keys live in `.env`, which git ignores. Never commit them.
 | [`design/`](./design/) | Design briefs, prompt and image sources, review notes, logo |
 | [`experiments/stt-compare/`](./experiments/stt-compare/) | The speech-to-text comparison from Build 2 |
 | [`Intent.md`](./Intent.md), [`Plan.md`](./Plan.md) | Class kit files; their content lives on the Product Page |
-| [`SPONSOR_MEMO.md`](./SPONSOR_MEMO.md) | Final memo, due Dec. 14 |
+| [`SPONSOR_MEMO.md`](./SPONSOR_MEMO.md) | Final sponsor memo (Dec. 14): kill |
 | [`tests/`](./tests/), [`journal/`](./journal/) | Verification guidance for Build 4; optional weekly notes |
